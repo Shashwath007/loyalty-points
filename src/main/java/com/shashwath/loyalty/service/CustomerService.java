@@ -97,7 +97,7 @@ public class CustomerService {
     }
 
     // Returning every customer is fine for a small app. A large table would need pagination,
-    // which means sending one page at a time. Step 12 adds that for the transaction history.
+    // which means sending one page at a time. PointsService does that for the transaction history.
     @Transactional(readOnly = true)
     public List<CustomerResponse> list() {
         // WHY we sort: without an ORDER BY, a database may return rows in any order.

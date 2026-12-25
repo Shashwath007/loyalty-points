@@ -1,8 +1,10 @@
 package com.shashwath.loyalty.service;
 
 import com.shashwath.loyalty.dto.BalanceResponse;
+import com.shashwath.loyalty.dto.PageResponse;
 import com.shashwath.loyalty.dto.PointsChangeResponse;
 import com.shashwath.loyalty.dto.PointsRequest;
+import com.shashwath.loyalty.dto.TransactionResponse;
 import com.shashwath.loyalty.entity.Customer;
 import com.shashwath.loyalty.entity.PointTransaction;
 import com.shashwath.loyalty.entity.TransactionType;
@@ -10,6 +12,10 @@ import com.shashwath.loyalty.exception.CustomerNotFoundException;
 import com.shashwath.loyalty.mapper.PointTransactionMapper;
 import com.shashwath.loyalty.repository.CustomerRepository;
 import com.shashwath.loyalty.repository.PointTransactionRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -41,6 +47,32 @@ public class PointsService {
         Customer customer = customerRepository.findById(customerId)
                 .orElseThrow(() -> new CustomerNotFoundException(customerId));
         return new BalanceResponse(customerId, customer.getPointsBalance());
+    }
+
+    // Returns one page of the customer's ledger entries, with the newest first.
+    @Transactional(readOnly = true)
+    public PageResponse<TransactionResponse> getTransactions(Long customerId, int page, int size) {
+        // WHY we check this first: for an unknown id, the query below would simply find nothing.
+        // An empty list would wrongly suggest that the customer exists but has no entries yet.
+        if (!customerRepository.existsById(customerId)) {
+            throw new CustomerNotFoundException(customerId);
+        }
+
+        // The database gives every new entry a higher id, so the highest id is the newest.
+        // WHY we sort by id and not by createdAt: two entries can have the same time. Their order
+        // would then not be clear and could change from one request to the next, so an entry could
+        // appear on two pages or on none. An id is never used twice.
+        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
+        Page<PointTransaction> entries =
+                pointTransactionRepository.findByCustomerId(customerId, pageable);
+
+        // map converts every entry on the page and keeps the page numbers.
+        //
+        // WHY the mapper never touches the customer of an entry: it is loaded lazily, so using it
+        // can start another query. In a list, that leads to the N+1 problem: 1 query for the list,
+        // plus 1 more for each of its N entries. The Django ORM and SQLAlchemy have the same trap.
+        // We do not need the customer here, so we avoid the problem completely.
+        return PageResponse.from(entries.map(pointTransactionMapper::toResponse));
     }
 
     // WHY one transaction: the new balance and the ledger entry must always agree. They are saved

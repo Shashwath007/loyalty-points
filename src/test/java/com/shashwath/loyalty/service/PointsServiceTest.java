@@ -5,11 +5,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.shashwath.loyalty.dto.BalanceResponse;
+import com.shashwath.loyalty.dto.PageResponse;
 import com.shashwath.loyalty.dto.PointsChangeResponse;
 import com.shashwath.loyalty.dto.PointsRequest;
+import com.shashwath.loyalty.dto.TransactionResponse;
 import com.shashwath.loyalty.entity.Customer;
 import com.shashwath.loyalty.entity.PointTransaction;
 import com.shashwath.loyalty.entity.Tier;
@@ -19,6 +22,7 @@ import com.shashwath.loyalty.exception.InsufficientPointsException;
 import com.shashwath.loyalty.mapper.PointTransactionMapper;
 import com.shashwath.loyalty.repository.CustomerRepository;
 import com.shashwath.loyalty.repository.PointTransactionRepository;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -27,6 +31,10 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 
 /** Checks the rules for points on their own, without Spring and without a database. */
 @ExtendWith(MockitoExtension.class)
@@ -155,6 +163,41 @@ class PointsServiceTest {
                 .hasMessageContaining("999");
 
         verify(pointTransactionRepository, never()).save(any());
+    }
+
+    @Test
+    void getTransactionsAsksForTheRightPageAndReturnsIt() {
+        Customer customer = customerWithPoints(100);
+        when(customerRepository.existsById(1L)).thenReturn(true);
+        // The fake only answers if the page, the size and the sort order are exactly these.
+        // PageImpl is a simple ready-made Page: the entries, the question, and the total.
+        Pageable secondPage = PageRequest.of(1, 2, Sort.by("id").descending());
+        when(pointTransactionRepository.findByCustomerId(1L, secondPage))
+                .thenReturn(new PageImpl<>(List.of(
+                        new PointTransaction(customer, TransactionType.REDEEM, 25, "Coffee"),
+                        new PointTransaction(customer, TransactionType.EARN, 10, "Order 1")),
+                        secondPage, 5));
+
+        PageResponse<TransactionResponse> response = pointsService.getTransactions(1L, 1, 2);
+
+        assertThat(response.content()).extracting(TransactionResponse::description)
+                .containsExactly("Coffee", "Order 1");
+        assertThat(response.page()).isEqualTo(1);
+        assertThat(response.size()).isEqualTo(2);
+        assertThat(response.totalElements()).isEqualTo(5);
+        // 5 entries with 2 on each page need 3 pages.
+        assertThat(response.totalPages()).isEqualTo(3);
+    }
+
+    @Test
+    void getTransactionsForAnUnknownCustomerThrowsAndNeverReadsTheLedger() {
+        when(customerRepository.existsById(999L)).thenReturn(false);
+
+        assertThatThrownBy(() -> pointsService.getTransactions(999L, 0, 10))
+                .isInstanceOf(CustomerNotFoundException.class)
+                .hasMessageContaining("999");
+
+        verifyNoInteractions(pointTransactionRepository);
     }
 
     private Customer customerWithPoints(long points) {

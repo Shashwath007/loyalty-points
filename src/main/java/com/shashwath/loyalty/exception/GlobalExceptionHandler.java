@@ -4,6 +4,7 @@ import com.shashwath.loyalty.dto.ApiError;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
+import java.util.stream.Stream;
 import org.springframework.beans.TypeMismatchException;
 import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.servlet.NoHandlerFoundException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
@@ -109,16 +111,46 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     // a method, so a typing mistake is caught at once.
     // ---------------------------------------------------------------------------------------
 
-    /** A rule on the request, such as {@code @NotBlank} or {@code @Email}, was broken. */
+    /** A rule on the request body, such as {@code @NotBlank} or {@code @Email}, was broken. */
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(
             MethodArgumentNotValidException ex, HttpHeaders headers, HttpStatusCode status,
             WebRequest request) {
         // Spring's own FieldError also holds the rejected value, so we copy only the name of the
         // field and the message.
-        // WHY we sort: the rules run in no fixed order. Sorting gives the same answer every time.
-        List<ApiError.FieldError> fieldErrors = ex.getBindingResult().getFieldErrors().stream()
-                .map(error -> new ApiError.FieldError(error.getField(), error.getDefaultMessage()))
+        Stream<ApiError.FieldError> problems = ex.getBindingResult().getFieldErrors().stream()
+                .map(error -> new ApiError.FieldError(error.getField(), error.getDefaultMessage()));
+        return invalidFields(ex, problems, headers, status, request);
+    }
+
+    /**
+     * A rule on a single parameter, such as {@code @Min} on the page number, was broken.
+     *
+     * <p>WHY this is a second method: Spring uses one exception for rules inside a request body and
+     * another one for rules written directly on a parameter. The client should not notice that, so
+     * both give the same kind of answer.
+     */
+    @Override
+    protected ResponseEntity<Object> handleHandlerMethodValidationException(
+            HandlerMethodValidationException ex, HttpHeaders headers, HttpStatusCode status,
+            WebRequest request) {
+        // There is one result per parameter, and each result can hold several broken rules.
+        // flatMap puts them all into one flat stream, like a list comprehension with two "for"
+        // parts in Python. Again we copy only the name and the message, never the value.
+        Stream<ApiError.FieldError> problems = ex.getParameterValidationResults().stream()
+                .flatMap(result -> result.getResolvableErrors().stream()
+                        .map(error -> new ApiError.FieldError(
+                                result.getMethodParameter().getParameterName(),
+                                error.getDefaultMessage())));
+        return invalidFields(ex, problems, headers, status, request);
+    }
+
+    // The part that both methods above share.
+    // WHY we sort: the rules run in no fixed order. Sorting gives the same answer every time.
+    private ResponseEntity<Object> invalidFields(
+            Exception ex, Stream<ApiError.FieldError> problems, HttpHeaders headers,
+            HttpStatusCode status, WebRequest request) {
+        List<ApiError.FieldError> fieldErrors = problems
                 .sorted(Comparator.comparing(ApiError.FieldError::field)
                         .thenComparing(ApiError.FieldError::message))
                 .toList();

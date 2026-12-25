@@ -262,3 +262,27 @@ I temporarily replaced `findByIdForUpdate` with the normal `findById` and ran th
 - `.\mvnw.cmd clean verify` ran 69 tests with no failures and ended in BUILD SUCCESS.
 - The startup log showed the new column and both check constraints.
 - Real calls with `curl.exe`: 999 points was SILVER, one more point made it GOLD, redeeming 800 kept it GOLD, and 5000 lifetime points made it PLATINUM.
+
+## Step 12: Transaction history with pagination
+
+**What was built**
+
+- `GET /api/customers/{customerId}/points/transactions`: the ledger entries of one customer, newest first, one page at a time. `page` starts at 0, and `size` is 10 by default and 100 at most.
+- `PageResponse<T>`: a generic record with the entries and the page numbers. It can be used for any other list later.
+- A database index on `customer_id` and `id`.
+- An invalid `page` or `size` now gives the same kind of 400 as an invalid request body.
+- Eight new tests. One of them covers the overflow rule from Step 11.
+
+**Why**
+
+- A history only grows. Sending it in pages keeps every answer small and fast.
+- The entries are sorted by id, because two entries can have the same time. Without a clear order, an entry could appear on two pages or on none.
+- An unknown customer gives a 404. An empty list would wrongly suggest that the customer exists.
+- The mapper never touches the lazily loaded customer, so there is no extra query per entry (the N+1 problem).
+
+**How it was checked**
+
+- `.\mvnw.cmd clean verify` ran 77 tests with no failures and ended in BUILD SUCCESS.
+- The startup log showed the new index.
+- Real calls with `curl.exe`: first, second and default page, a page after the end, invalid values, a second customer and an unknown customer.
+- The SQL log showed three queries for a page of four entries: does the customer exist, the entries, and the total.

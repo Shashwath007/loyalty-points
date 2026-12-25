@@ -35,6 +35,23 @@ class CustomerTest {
         assertThat(customer.getPointsBalance()).isEqualTo(100);
     }
 
+    // A long has a largest possible value. In Python, whole numbers can grow without limit.
+    // After redeeming everything, there is room in the balance for one more point, but not in the
+    // lifetime points. WHY this case: only the second of the two additions fails, so it shows
+    // that the first number is not changed on its own.
+    @Test
+    void addPointsChangesNothingWhenTheLifetimePointsWouldOverflow() {
+        Customer customer = new Customer("Asha Rao", "asha@example.com");
+        customer.addPoints(Long.MAX_VALUE);
+        customer.redeemPoints(Long.MAX_VALUE);
+
+        assertThatThrownBy(() -> customer.addPoints(1))
+                .isInstanceOf(ArithmeticException.class);
+
+        assertThat(customer.getPointsBalance()).isZero();
+        assertThat(customer.getLifetimePoints()).isEqualTo(Long.MAX_VALUE);
+    }
+
     @Test
     void earningPointsMovesTheCustomerUpThroughTheTiers() {
         Customer customer = new Customer("Asha Rao", "asha@example.com");

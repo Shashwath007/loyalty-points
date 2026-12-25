@@ -1,16 +1,21 @@
 package com.shashwath.loyalty.controller;
 
 import com.shashwath.loyalty.dto.BalanceResponse;
+import com.shashwath.loyalty.dto.PageResponse;
 import com.shashwath.loyalty.dto.PointsChangeResponse;
 import com.shashwath.loyalty.dto.PointsRequest;
+import com.shashwath.loyalty.dto.TransactionResponse;
 import com.shashwath.loyalty.service.PointsService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -33,6 +38,21 @@ public class PointsController {
     @GetMapping("/balance")
     public BalanceResponse getBalance(@PathVariable Long customerId) {
         return pointsService.getBalance(customerId);
+    }
+
+    // @RequestParam reads a value from the part of the address after the question mark, such as
+    // ?page=1&size=20. It is like page: int = Query(0, ge=0) in FastAPI. The default is written
+    // as text, because everything in an address is text. Spring converts it to an int.
+    //
+    // @Min and @Max are checked before this method runs, and a wrong value gives a 400.
+    // WHY there is a maximum size: without one, a single request could ask for a million entries,
+    // and that would slow down the database and the app for everybody else.
+    @GetMapping("/transactions")
+    public PageResponse<TransactionResponse> getTransactions(
+            @PathVariable Long customerId,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size) {
+        return pointsService.getTransactions(customerId, page, size);
     }
 
     // @ResponseStatus sets the status for a successful answer, like status_code=201 in FastAPI.

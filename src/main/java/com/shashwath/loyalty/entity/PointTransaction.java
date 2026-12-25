@@ -9,6 +9,7 @@ import jakarta.persistence.ForeignKey;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
@@ -28,9 +29,19 @@ import org.hibernate.annotations.Check;
  * <p>{@code @Check} adds a rule to the table, like {@code CheckConstraint("points > 0")} in
  * SQLAlchemy. The database then refuses any row that breaks it. It comes from Hibernate, because
  * this version of the JPA standard has no annotation for it.
+ *
+ * <p>{@code @Index} adds a database index, like {@code Index(...)} in SQLAlchemy. An index is a sorted
+ * list that the database keeps next to the table, like the index at the back of a book. WHY we need
+ * it: without one, the database may have to read every customer's entries to find one customer's.
+ *
+ * <p>WHY the index has the id as well: we show the history sorted by id. In this index, the entries of
+ * one customer are already in that order, so the database does not have to sort them again.
  */
 @Entity
-@Table(name = "point_transactions")
+@Table(
+        name = "point_transactions",
+        indexes = @Index(
+                name = "ix_point_transactions_customer", columnList = "customer_id, id"))
 @Check(name = "ck_point_transactions_points", constraints = "points > 0")
 public class PointTransaction {
 
