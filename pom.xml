@@ -79,9 +79,21 @@
     </dependencies>
 
     <!--
-      WHY there is no build section yet: spring-boot-maven-plugin packages the app as one
-      runnable jar, but it needs a main class to start from, and we have no Java code yet.
-      The main class arrives in Step 2, so the plugin is added then.
+      WHY a build section: plugins add extra work to the Maven build.
+      A normal jar holds only our own compiled code, so it cannot run by itself.
+      spring-boot-maven-plugin packs our code, all the libraries and the Tomcat web server
+      into one runnable jar. Then "java -jar" is enough to start the app, with nothing else
+      to install. In Python terms: like shipping your code, its site-packages and uvicorn
+      together in a single file.
+      There is no version number here because the parent manages it.
     -->
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
 
 </project>
