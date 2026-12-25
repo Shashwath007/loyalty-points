@@ -135,3 +135,26 @@ A short note for each step: what was built, and why.
 - Eight real calls with `curl.exe` returned the expected statuses (400, 404, 405, 409 and one 201).
 - All seven error bodies had the same six fields in the same order.
 - The rejected value "not-an-email" did not appear in the app's log.
+
+## Step 07: Points ledger and balance
+
+**What was built**
+
+- `PointTransaction` and `TransactionType`: the ledger. Each entry says how many points a customer earned or redeemed, and why.
+- `pointsBalance` on `Customer`: how many points the customer has now. It starts at 0.
+- `GET /api/customers/{customerId}/points/balance`: returns the balance, or 404 for an unknown customer.
+- Two database rules: a balance can never be negative, and a ledger entry must have more than 0 points.
+- Seven new tests.
+
+**Why**
+
+- The ledger is like a bank statement. Entries are only added, never changed, so the history can be trusted.
+- We store the balance as well, because reading one number is fast and gives us one row to lock later.
+- The database rules are the last safety net if our Java code ever has a bug.
+- Hibernate's own log lines for database errors are turned off, because they contain real values such as emails.
+
+**How it was checked**
+
+- `.\mvnw.cmd clean verify` ran 34 tests with no failures and ended in BUILD SUCCESS.
+- The startup log showed both tables, both check constraints and the foreign key.
+- Real calls with `curl.exe` returned a balance of 0 for a new customer, 404 for id 999 and 400 for id "abc".

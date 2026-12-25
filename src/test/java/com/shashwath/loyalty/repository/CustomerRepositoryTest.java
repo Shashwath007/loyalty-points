@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
  * Checks that customers are stored correctly, using a real H2 database in memory.
@@ -27,6 +28,10 @@ class CustomerRepositoryTest {
     // TestEntityManager is a small version of it made for tests.
     @Autowired
     private TestEntityManager entityManager;
+
+    // JdbcTemplate runs plain SQL, without entities, like cursor.execute(...) in Python.
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     @Test
     void savedCustomerGetsIdAndCreatedAtAndCanBeReadBack() {
@@ -74,5 +79,22 @@ class CustomerRepositoryTest {
         assertThatThrownBy(() ->
                 customerRepository.saveAndFlush(new Customer("Another Asha", "asha@example.com")))
                 .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void balanceStartsAtZeroAndTheDatabaseRejectsANegativeOne() {
+        Customer saved = customerRepository.saveAndFlush(new Customer("Asha Rao", "asha@example.com"));
+        entityManager.clear();
+
+        Customer found = customerRepository.findById(saved.getId()).orElseThrow();
+        assertThat(found.getPointsBalance()).isZero();
+
+        // WHY plain SQL: our Java code offers no way to set a negative balance, and that is good.
+        // This plays the part of a bug that gets past the Java code, to prove that the database
+        // still says no. The name shows that it was this rule and not another one.
+        assertThatThrownBy(() -> jdbcTemplate.update(
+                "update customers set points_balance = -1 where id = ?", saved.getId()))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("CK_CUSTOMERS_POINTS_BALANCE");
     }
 }

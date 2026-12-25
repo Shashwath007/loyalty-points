@@ -10,6 +10,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import org.hibernate.annotations.Check;
 
 /**
  * One customer. Each object of this class matches one row in the "customers" table.
@@ -26,11 +27,16 @@ import java.time.temporal.ChronoUnit;
  * <p>WHY a normal class and not a record: a record can never change after it is created. JPA has to
  * create an empty object first and then fill in the fields, and it sets the id only after the row
  * is saved. A record allows neither.
+ *
+ * <p>{@code @Check} adds a rule that the database itself enforces: the balance can never go below
+ * zero. WHY we want it: our Java code will check this too, but if that code ever has a bug, the
+ * database is the last safety net and refuses the change.
  */
 @Entity
 @Table(
         name = "customers",
         uniqueConstraints = @UniqueConstraint(name = "uk_customers_email", columnNames = "email"))
+@Check(name = "ck_customers_points_balance", constraints = "points_balance >= 0")
 public class Customer {
 
     // @Id marks the primary key.
@@ -54,6 +60,16 @@ public class Customer {
     // a customer was created cannot change. The column name becomes created_at.
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
+
+    // How many points the customer has right now. Every new customer starts at 0.
+    //
+    // WHY we keep this as well as the ledger (PointTransaction), which could be added up instead:
+    // - Reading one number is fast, no matter how long the history is.
+    // - When points are redeemed, there is one row to lock, so two requests at the same moment
+    //   cannot spend the same points.
+    // The two must always agree, so later steps change both in the same transaction.
+    @Column(nullable = false)
+    private long pointsBalance = 0;
 
     // WHY JPA needs this: when it reads a row, it first creates an empty object with this
     // constructor and then fills in the fields.
@@ -98,5 +114,9 @@ public class Customer {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public long getPointsBalance() {
+        return pointsBalance;
     }
 }
