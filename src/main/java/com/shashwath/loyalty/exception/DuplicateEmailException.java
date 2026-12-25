@@ -1,8 +1,5 @@
 package com.shashwath.loyalty.exception;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.ResponseStatus;
-
 /**
  * Thrown when someone tries to create a customer with an email that is already in use.
  *
@@ -12,13 +9,10 @@ import org.springframework.web.bind.annotation.ResponseStatus;
  * <p>WHY RuntimeException: Java does not force every caller to catch it or declare it, so it behaves
  * like a normal Python exception.
  *
- * <p>{@code @ResponseStatus} tells Spring which HTTP status to send when a controller lets this
- * exception through, similar to {@code raise HTTPException(status_code=409)} in FastAPI. 409
- * Conflict means the request is fine by itself, but clashes with data we already have.
- *
- * <p>Step 6 will replace this annotation with a global handler, so that all errors look the same.
+ * <p>GlobalExceptionHandler turns it into a 409 Conflict, which means the request is fine by itself
+ * but clashes with data we already have. WHY the status is not set here: this class describes a
+ * business problem, and it does not need to know about HTTP.
  */
-@ResponseStatus(HttpStatus.CONFLICT)
 public class DuplicateEmailException extends RuntimeException {
 
     // The message leaves out the email address, because messages often end up in logs and an

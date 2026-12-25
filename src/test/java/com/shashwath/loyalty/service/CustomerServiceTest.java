@@ -23,6 +23,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
 
 /**
@@ -59,14 +60,14 @@ class CustomerServiceTest {
         when(customerRepository.existsByEmail("asha@example.com")).thenReturn(false);
         // Hand back the customer that was passed in. The id and createdAt stay empty here,
         // because only the real database and JPA set them.
-        when(customerRepository.save(any(Customer.class)))
+        when(customerRepository.saveAndFlush(any(Customer.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
         CustomerResponse response =
                 customerService.create(new CreateCustomerRequest("Asha Rao", "asha@example.com"));
 
-        // verify checks that save was called exactly once, like assert_called_once in Python.
-        verify(customerRepository).save(savedCustomer.capture());
+        // verify checks that saveAndFlush was called exactly once, like assert_called_once in Python.
+        verify(customerRepository).saveAndFlush(savedCustomer.capture());
         assertThat(savedCustomer.getValue().getName()).isEqualTo("Asha Rao");
         assertThat(savedCustomer.getValue().getEmail()).isEqualTo("asha@example.com");
 
@@ -82,7 +83,20 @@ class CustomerServiceTest {
                 customerService.create(new CreateCustomerRequest("Asha Again", "asha@example.com")))
                 .isInstanceOf(DuplicateEmailException.class);
 
-        verify(customerRepository, never()).save(any());
+        verify(customerRepository, never()).saveAndFlush(any());
+    }
+
+    // Two requests arrive at the same moment: the check finds nothing, but by the time we save,
+    // the other request has already taken the email and the database says no.
+    @Test
+    void createReportsADuplicateWhenTheDatabaseRejectsTheEmail() {
+        when(customerRepository.existsByEmail("asha@example.com")).thenReturn(false);
+        when(customerRepository.saveAndFlush(any(Customer.class)))
+                .thenThrow(new DataIntegrityViolationException("unique constraint"));
+
+        assertThatThrownBy(() ->
+                customerService.create(new CreateCustomerRequest("Asha Again", "asha@example.com")))
+                .isInstanceOf(DuplicateEmailException.class);
     }
 
     @Test

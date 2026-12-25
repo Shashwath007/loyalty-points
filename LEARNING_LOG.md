@@ -112,3 +112,26 @@ A short note for each step: what was built, and why.
 - `.\mvnw.cmd clean verify` ran 18 tests with no failures and ended in BUILD SUCCESS.
 - Seven real calls with `curl.exe` returned the expected answers: an empty list, two new customers, both in the list, one by id, 404 for id 999 and 400 for id "abc".
 - `createdAt` was exactly the same when the customer was created and when it was read back.
+
+## Step 06: Global exception handling
+
+**What was built**
+
+- `ApiError`: one JSON shape for every error (timestamp, status, error, message, path, fieldErrors).
+- `GlobalExceptionHandler`: one class that turns every exception into an `ApiError`.
+- The service now also reports a duplicate email when two requests arrive at the same moment.
+- Nine new tests: eight for the handler and one for the service.
+
+**Why**
+
+- With one shape, the frontend needs only one piece of code to show any error.
+- The handler extends a Spring class that already knows the right status for Spring's own errors. Without it, a 405 would wrongly become a 500.
+- Unexpected errors are logged in full for us, but the client only sees a general message, because the details could help an attacker.
+- Responses never repeat a rejected value, because it can be personal data.
+
+**How it was checked**
+
+- `.\mvnw.cmd clean verify` ran 27 tests with no failures and ended in BUILD SUCCESS.
+- Eight real calls with `curl.exe` returned the expected statuses (400, 404, 405, 409 and one 201).
+- All seven error bodies had the same six fields in the same order.
+- The rejected value "not-an-email" did not appear in the app's log.

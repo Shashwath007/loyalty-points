@@ -8,6 +8,7 @@ import com.shashwath.loyalty.exception.DuplicateEmailException;
 import com.shashwath.loyalty.mapper.CustomerMapper;
 import com.shashwath.loyalty.repository.CustomerRepository;
 import java.util.List;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -49,14 +50,27 @@ public class CustomerService {
         // This check gives a clear error in the normal case, but it is not a full guarantee.
         // Two requests at the same moment can both get "false" here, and both try to save.
         // The real safety net is the unique constraint in the database: it accepts one row and
-        // rejects the other. For now that rare case returns a 500. Step 6 will turn that
-        // database error into a 409 as well.
+        // rejects the other. The catch block below turns that rejection into the same clear error.
         if (customerRepository.existsByEmail(request.email())) {
             throw new DuplicateEmailException();
         }
 
-        // We use the object that save returns, because it has the new id and createdAt.
-        Customer saved = customerRepository.save(customerMapper.toEntity(request));
+        Customer customer = customerMapper.toEntity(request);
+        Customer saved;
+        // try and catch work like try and except in Python.
+        try {
+            // WHY saveAndFlush and not save: save is allowed to wait and send its SQL later, after
+            // this method has ended. saveAndFlush sends it now, so an error happens inside this
+            // try block, where we can catch it.
+            // We use the object it returns, because it has the new id and createdAt.
+            saved = customerRepository.saveAndFlush(customer);
+        } catch (DataIntegrityViolationException ex) {
+            // WHY we catch it here and not in the global handler: this exception only says that
+            // some database rule was broken. Here we know which one. The name and email have
+            // already been validated, so only the unique email can be the problem.
+            // We leave out the original exception, because its text contains the email address.
+            throw new DuplicateEmailException();
+        }
         return customerMapper.toResponse(saved);
     }
 
