@@ -1,10 +1,17 @@
 package com.shashwath.loyalty.controller;
 
 import com.shashwath.loyalty.dto.BalanceResponse;
+import com.shashwath.loyalty.dto.PointsChangeResponse;
+import com.shashwath.loyalty.dto.PointsRequest;
 import com.shashwath.loyalty.service.PointsService;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -26,5 +33,16 @@ public class PointsController {
     @GetMapping("/balance")
     public BalanceResponse getBalance(@PathVariable Long customerId) {
         return pointsService.getBalance(customerId);
+    }
+
+    // @ResponseStatus sets the status for a successful answer, like status_code=201 in FastAPI.
+    // WHY 201: every call creates a new ledger entry.
+    // WHY no ResponseEntity and Location header, as for a new customer: a single ledger entry has
+    // no address of its own that we could point to.
+    @PostMapping("/earn")
+    @ResponseStatus(HttpStatus.CREATED)
+    public PointsChangeResponse earn(
+            @PathVariable Long customerId, @Valid @RequestBody PointsRequest request) {
+        return pointsService.earn(customerId, request);
     }
 }

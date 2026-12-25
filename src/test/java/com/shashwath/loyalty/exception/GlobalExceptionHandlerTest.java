@@ -60,8 +60,8 @@ class GlobalExceptionHandlerTest {
     void brokenJsonReturns400() throws Exception {
         postCustomer("{\"name\":")
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message")
-                        .value("The request body is missing or is not valid JSON"));
+                .andExpect(jsonPath("$.message").value("The request body is missing, "
+                        + "is not valid JSON, or has a value of the wrong type"));
     }
 
     @Test

@@ -67,7 +67,7 @@ public class Customer {
     // - Reading one number is fast, no matter how long the history is.
     // - When points are redeemed, there is one row to lock, so two requests at the same moment
     //   cannot spend the same points.
-    // The two must always agree, so later steps change both in the same transaction.
+    // The two must always agree, so PointsService changes both in the same transaction.
     @Column(nullable = false)
     private long pointsBalance = 0;
 
@@ -96,9 +96,27 @@ public class Customer {
         this.createdAt = Instant.now().truncatedTo(ChronoUnit.MICROS);
     }
 
+    // The only way to increase the balance.
+    //
+    // WHY the rule lives here and not only in the service: the entity protects its own data. No
+    // matter which code calls this method, the balance can never be changed in a wrong way. That
+    // is also why there is no setPointsBalance, which would let anyone write any number.
+    //
+    // WHY Math.addExact and not a plain +: a Java long has a largest possible value. Going past
+    // it does not cause an error. The number silently wraps around and becomes negative. addExact
+    // throws an exception instead. Python does not have this problem, because its integers can
+    // grow as large as needed.
+    public void addPoints(long points) {
+        if (points <= 0) {
+            throw new IllegalArgumentException("Points to add must be greater than 0");
+        }
+        this.pointsBalance = Math.addExact(this.pointsBalance, points);
+    }
+
     // Getters let other classes read the private fields. Python code usually reads attributes
     // directly, but in Java it is normal to keep fields private.
-    // There are no setters, because nothing needs to change a customer yet.
+    // There are no setters. The name and email never change yet, and the balance only changes
+    // through addPoints.
 
     public Long getId() {
         return id;

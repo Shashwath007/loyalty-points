@@ -101,14 +101,15 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return handleExceptionInternal(ex, body, headers, status, request);
     }
 
-    /** The JSON body is missing or broken. */
+    /** The JSON body is missing or broken, or has a wrong type, such as 10.5 for a whole number. */
     @Override
     protected ResponseEntity<Object> handleHttpMessageNotReadable(
             HttpMessageNotReadableException ex, HttpHeaders headers, HttpStatusCode status,
             WebRequest request) {
         // The exception's own message can quote parts of the body, so we do not use it.
-        ApiError body = apiError(
-                status, "The request body is missing or is not valid JSON", request, List.of());
+        String message =
+                "The request body is missing, is not valid JSON, or has a value of the wrong type";
+        ApiError body = apiError(status, message, request, List.of());
         return handleExceptionInternal(ex, body, headers, status, request);
     }
 

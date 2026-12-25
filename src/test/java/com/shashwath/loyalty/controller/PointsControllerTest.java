@@ -1,18 +1,29 @@
 package com.shashwath.loyalty.controller;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.shashwath.loyalty.dto.BalanceResponse;
+import com.shashwath.loyalty.dto.PointsChangeResponse;
+import com.shashwath.loyalty.dto.PointsRequest;
+import com.shashwath.loyalty.dto.TransactionResponse;
+import com.shashwath.loyalty.entity.TransactionType;
 import com.shashwath.loyalty.exception.CustomerNotFoundException;
 import com.shashwath.loyalty.service.PointsService;
+import java.time.Instant;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 
 /** Checks the HTTP side of the points endpoints. */
 @WebMvcTest(PointsController.class)
@@ -42,5 +53,56 @@ class PointsControllerTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.message").value("No customer with id 999"));
+    }
+
+    @Test
+    void earnReturns201WithTheEntryAndTheNewBalance() throws Exception {
+        TransactionResponse entry = new TransactionResponse(
+                7L, TransactionType.EARN, 120, "Order 1001", Instant.parse("2026-01-15T10:30:00Z"));
+        when(pointsService.earn(1L, new PointsRequest(120L, "Order 1001")))
+                .thenReturn(new PointsChangeResponse(entry, 270));
+
+        postEarn("""
+                {"points": 120, "description": "Order 1001"}
+                """)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.transaction.id").value(7))
+                .andExpect(jsonPath("$.transaction.type").value("EARN"))
+                .andExpect(jsonPath("$.transaction.points").value(120))
+                .andExpect(jsonPath("$.transaction.description").value("Order 1001"))
+                .andExpect(jsonPath("$.transaction.createdAt").value("2026-01-15T10:30:00Z"))
+                .andExpect(jsonPath("$.balance").value(270));
+    }
+
+    @Test
+    void earnWithInvalidFieldsReturns400WithoutCallingTheService() throws Exception {
+        postEarn("""
+                {"points": 0, "description": "   "}
+                """)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.length()").value(2))
+                .andExpect(jsonPath("$.fieldErrors[0].field").value("description"))
+                .andExpect(jsonPath("$.fieldErrors[0].message").value("must not be blank"))
+                .andExpect(jsonPath("$.fieldErrors[1].field").value("points"))
+                .andExpect(jsonPath("$.fieldErrors[1].message").value("must be greater than 0"));
+
+        verify(pointsService, never()).earn(any(), any());
+    }
+
+    // Without our setting in application.properties, 10.5 would silently become 10.
+    @Test
+    void earnWithDecimalPointsReturns400WithoutCallingTheService() throws Exception {
+        postEarn("""
+                {"points": 10.5, "description": "Half"}
+                """)
+                .andExpect(status().isBadRequest());
+
+        verify(pointsService, never()).earn(any(), any());
+    }
+
+    private ResultActions postEarn(String json) throws Exception {
+        return mockMvc.perform(post("/api/customers/{customerId}/points/earn", 1)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json));
     }
 }

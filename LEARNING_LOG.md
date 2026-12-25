@@ -158,3 +158,25 @@ A short note for each step: what was built, and why.
 - `.\mvnw.cmd clean verify` ran 34 tests with no failures and ended in BUILD SUCCESS.
 - The startup log showed both tables, both check constraints and the foreign key.
 - Real calls with `curl.exe` returned a balance of 0 for a new customer, 404 for id 999 and 400 for id "abc".
+
+## Step 08: Earn points
+
+**What was built**
+
+- `POST /api/customers/{customerId}/points/earn`: adds points, writes one ledger entry and returns the new balance.
+- `addPoints` on `Customer`: the only way to increase the balance. It refuses 0 and negative numbers.
+- `findByIdForUpdate`: loads a customer and locks the row until the transaction ends.
+- Nine new tests, two of them with the real service and a real H2 database.
+
+**Why**
+
+- The balance and the ledger entry are saved in one transaction, so they are saved together or not at all.
+- The row lock makes requests for the same customer take turns. Without it, two requests at the same moment could both read 100, both save 150, and lose 50 points.
+- A number such as 10.5 is now refused. Before, it would silently have become 10.
+
+**How it was checked**
+
+- `.\mvnw.cmd clean verify` ran 43 tests with no failures and ended in BUILD SUCCESS.
+- Real calls with `curl.exe` earned 120 and then 30 points, and the balance was 150. Bad requests returned 400 or 404 and did not change it.
+- The SQL log for one earn call showed a select with "for update", one insert and one update.
+- Not tested yet: two requests at exactly the same moment.

@@ -2,16 +2,27 @@ package com.shashwath.loyalty.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.shashwath.loyalty.dto.BalanceResponse;
+import com.shashwath.loyalty.dto.PointsChangeResponse;
+import com.shashwath.loyalty.dto.PointsRequest;
 import com.shashwath.loyalty.entity.Customer;
+import com.shashwath.loyalty.entity.PointTransaction;
+import com.shashwath.loyalty.entity.TransactionType;
 import com.shashwath.loyalty.exception.CustomerNotFoundException;
+import com.shashwath.loyalty.mapper.PointTransactionMapper;
 import com.shashwath.loyalty.repository.CustomerRepository;
+import com.shashwath.loyalty.repository.PointTransactionRepository;
 import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -22,19 +33,24 @@ class PointsServiceTest {
     @Mock
     private CustomerRepository customerRepository;
 
-    // WHY a fake customer: a real one always starts at 0, and nothing can change that yet. A test
-    // with 0 would also pass if the service forgot to read the balance at all.
     @Mock
-    private Customer customer;
+    private PointTransactionRepository pointTransactionRepository;
 
-    // @InjectMocks creates the real service and passes the fakes above to its constructor.
-    @InjectMocks
+    @Captor
+    private ArgumentCaptor<PointTransaction> savedEntry;
+
     private PointsService pointsService;
+
+    // The mapper is real, because it is simple and needs no database.
+    @BeforeEach
+    void setUp() {
+        pointsService = new PointsService(
+                customerRepository, pointTransactionRepository, new PointTransactionMapper());
+    }
 
     @Test
     void getBalanceReturnsTheBalanceOfTheCustomer() {
-        when(customer.getPointsBalance()).thenReturn(120L);
-        when(customerRepository.findById(1L)).thenReturn(Optional.of(customer));
+        when(customerRepository.findById(1L)).thenReturn(Optional.of(customerWithPoints(120)));
 
         assertThat(pointsService.getBalance(1L)).isEqualTo(new BalanceResponse(1L, 120));
     }
@@ -46,5 +62,49 @@ class PointsServiceTest {
         assertThatThrownBy(() -> pointsService.getBalance(999L))
                 .isInstanceOf(CustomerNotFoundException.class)
                 .hasMessageContaining("999");
+    }
+
+    @Test
+    void earnAddsThePointsAndSavesOneLedgerEntry() {
+        Customer customer = customerWithPoints(100);
+        // Only the locking method is prepared here. If the service used the normal findById by
+        // mistake, it would find nobody and this test would fail.
+        when(customerRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(customer));
+        when(pointTransactionRepository.save(any(PointTransaction.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        PointsChangeResponse response =
+                pointsService.earn(1L, new PointsRequest(50L, "Order 1001"));
+
+        assertThat(customer.getPointsBalance()).isEqualTo(150);
+
+        verify(pointTransactionRepository).save(savedEntry.capture());
+        PointTransaction entry = savedEntry.getValue();
+        assertThat(entry.getCustomer()).isSameAs(customer);
+        assertThat(entry.getType()).isEqualTo(TransactionType.EARN);
+        assertThat(entry.getPoints()).isEqualTo(50);
+        assertThat(entry.getDescription()).isEqualTo("Order 1001");
+
+        assertThat(response.balance()).isEqualTo(150);
+        assertThat(response.transaction().type()).isEqualTo(TransactionType.EARN);
+        assertThat(response.transaction().points()).isEqualTo(50);
+        assertThat(response.transaction().description()).isEqualTo("Order 1001");
+    }
+
+    @Test
+    void earnForAnUnknownCustomerThrowsAndSavesNothing() {
+        when(customerRepository.findByIdForUpdate(999L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> pointsService.earn(999L, new PointsRequest(10L, "Nobody")))
+                .isInstanceOf(CustomerNotFoundException.class)
+                .hasMessageContaining("999");
+
+        verify(pointTransactionRepository, never()).save(any());
+    }
+
+    private Customer customerWithPoints(long points) {
+        Customer customer = new Customer("Asha Rao", "asha@example.com");
+        customer.addPoints(points);
+        return customer;
     }
 }
