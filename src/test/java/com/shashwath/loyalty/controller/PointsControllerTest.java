@@ -15,6 +15,7 @@ import com.shashwath.loyalty.dto.PointsRequest;
 import com.shashwath.loyalty.dto.TransactionResponse;
 import com.shashwath.loyalty.entity.TransactionType;
 import com.shashwath.loyalty.exception.CustomerNotFoundException;
+import com.shashwath.loyalty.exception.InsufficientPointsException;
 import com.shashwath.loyalty.service.PointsService;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
@@ -100,8 +101,65 @@ class PointsControllerTest {
         verify(pointsService, never()).earn(any(), any());
     }
 
+    @Test
+    void redeemReturns201WithTheEntryAndTheNewBalance() throws Exception {
+        TransactionResponse entry = new TransactionResponse(
+                8L, TransactionType.REDEEM, 30, "Coffee voucher",
+                Instant.parse("2026-01-15T10:30:00Z"));
+        when(pointsService.redeem(1L, new PointsRequest(30L, "Coffee voucher")))
+                .thenReturn(new PointsChangeResponse(entry, 70));
+
+        postRedeem("""
+                {"points": 30, "description": "Coffee voucher"}
+                """)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.transaction.id").value(8))
+                .andExpect(jsonPath("$.transaction.type").value("REDEEM"))
+                .andExpect(jsonPath("$.transaction.points").value(30))
+                .andExpect(jsonPath("$.transaction.description").value("Coffee voucher"))
+                .andExpect(jsonPath("$.transaction.createdAt").value("2026-01-15T10:30:00Z"))
+                .andExpect(jsonPath("$.balance").value(70));
+    }
+
+    @Test
+    void redeemWithoutEnoughPointsReturns409() throws Exception {
+        when(pointsService.redeem(1L, new PointsRequest(71L, "Too much")))
+                .thenThrow(new InsufficientPointsException(71, 70));
+
+        postRedeem("""
+                {"points": 71, "description": "Too much"}
+                """)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.message")
+                        .value("Not enough points: 71 requested, 70 available"));
+    }
+
+    @Test
+    void redeemWithInvalidFieldsReturns400WithoutCallingTheService() throws Exception {
+        postRedeem("""
+                {"points": -5, "description": "   "}
+                """)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.length()").value(2))
+                .andExpect(jsonPath("$.fieldErrors[0].field").value("description"))
+                .andExpect(jsonPath("$.fieldErrors[0].message").value("must not be blank"))
+                .andExpect(jsonPath("$.fieldErrors[1].field").value("points"))
+                .andExpect(jsonPath("$.fieldErrors[1].message").value("must be greater than 0"));
+
+        verify(pointsService, never()).redeem(any(), any());
+    }
+
     private ResultActions postEarn(String json) throws Exception {
-        return mockMvc.perform(post("/api/customers/{customerId}/points/earn", 1)
+        return postPoints("earn", json);
+    }
+
+    private ResultActions postRedeem(String json) throws Exception {
+        return postPoints("redeem", json);
+    }
+
+    private ResultActions postPoints(String action, String json) throws Exception {
+        return mockMvc.perform(post("/api/customers/{customerId}/points/{action}", 1, action)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json));
     }

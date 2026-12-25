@@ -180,3 +180,25 @@ A short note for each step: what was built, and why.
 - Real calls with `curl.exe` earned 120 and then 30 points, and the balance was 150. Bad requests returned 400 or 404 and did not change it.
 - The SQL log for one earn call showed a select with "for update", one insert and one update.
 - Not tested yet: two requests at exactly the same moment.
+
+## Step 09: Redeem points
+
+**What was built**
+
+- `POST /api/customers/{customerId}/points/redeem`: takes points away, writes one ledger entry and returns the new balance.
+- `redeemPoints` on `Customer`: the only way to lower the balance. It refuses to spend more than there is.
+- `InsufficientPointsException`: becomes a 409 with a message such as "Not enough points: 71 requested, 70 available".
+- Eleven new tests.
+
+**Why**
+
+- The balance must never go below zero. Three layers protect it: the row lock, the check in `Customer`, and the check constraint in the database.
+- The lock comes before the check. Otherwise two requests could both see 100 points and both spend them. This bug is called "check then act".
+- 409 and not 400, because the request itself is fine. It only clashes with the current balance.
+
+**How it was checked**
+
+- `.\mvnw.cmd clean verify` ran 54 tests with no failures and ended in BUILD SUCCESS.
+- Real calls with `curl.exe` earned 100 points, redeemed 30 and then 70, and ended at 0. Asking for 71 of 70 points, or 1 of 0, returned 409.
+- The SQL log showed that a refused redeem only reads the customer and writes nothing.
+- Not tested yet: two requests at exactly the same moment. That is Step 10.

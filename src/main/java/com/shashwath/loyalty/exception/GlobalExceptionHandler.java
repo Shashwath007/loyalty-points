@@ -61,6 +61,15 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return respond(ex, HttpStatus.CONFLICT, ex.getMessage(), request);
     }
 
+    // WHY 409 Conflict and not 400: a 400 means that the request itself is wrong. This request is
+    // fine, but it clashes with the current balance. The same request could work later, after the
+    // customer has earned more points.
+    @ExceptionHandler(InsufficientPointsException.class)
+    public ResponseEntity<Object> handleInsufficientPoints(
+            InsufficientPointsException ex, WebRequest request) {
+        return respond(ex, HttpStatus.CONFLICT, ex.getMessage(), request);
+    }
+
     // The catch-all. Spring always picks the most specific handler, so this one only runs when
     // nothing else fits. That usually means there is a bug in our code.
     //

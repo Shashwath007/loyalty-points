@@ -14,6 +14,7 @@ import com.shashwath.loyalty.entity.Customer;
 import com.shashwath.loyalty.entity.PointTransaction;
 import com.shashwath.loyalty.entity.TransactionType;
 import com.shashwath.loyalty.exception.CustomerNotFoundException;
+import com.shashwath.loyalty.exception.InsufficientPointsException;
 import com.shashwath.loyalty.mapper.PointTransactionMapper;
 import com.shashwath.loyalty.repository.CustomerRepository;
 import com.shashwath.loyalty.repository.PointTransactionRepository;
@@ -96,6 +97,57 @@ class PointsServiceTest {
         when(customerRepository.findByIdForUpdate(999L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> pointsService.earn(999L, new PointsRequest(10L, "Nobody")))
+                .isInstanceOf(CustomerNotFoundException.class)
+                .hasMessageContaining("999");
+
+        verify(pointTransactionRepository, never()).save(any());
+    }
+
+    @Test
+    void redeemTakesThePointsAndSavesOneLedgerEntry() {
+        Customer customer = customerWithPoints(100);
+        // As in the earn test, only the locking method is prepared.
+        when(customerRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(customer));
+        when(pointTransactionRepository.save(any(PointTransaction.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        PointsChangeResponse response =
+                pointsService.redeem(1L, new PointsRequest(30L, "Coffee voucher"));
+
+        assertThat(customer.getPointsBalance()).isEqualTo(70);
+
+        verify(pointTransactionRepository).save(savedEntry.capture());
+        PointTransaction entry = savedEntry.getValue();
+        assertThat(entry.getCustomer()).isSameAs(customer);
+        assertThat(entry.getType()).isEqualTo(TransactionType.REDEEM);
+        // The ledger stores a positive number. The type says that the points were taken away.
+        assertThat(entry.getPoints()).isEqualTo(30);
+        assertThat(entry.getDescription()).isEqualTo("Coffee voucher");
+
+        assertThat(response.balance()).isEqualTo(70);
+        assertThat(response.transaction().type()).isEqualTo(TransactionType.REDEEM);
+        assertThat(response.transaction().points()).isEqualTo(30);
+        assertThat(response.transaction().description()).isEqualTo("Coffee voucher");
+    }
+
+    @Test
+    void redeemingTooManyPointsThrowsAndSavesNoEntry() {
+        Customer customer = customerWithPoints(70);
+        when(customerRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(customer));
+
+        assertThatThrownBy(() -> pointsService.redeem(1L, new PointsRequest(71L, "Too much")))
+                .isInstanceOf(InsufficientPointsException.class)
+                .hasMessage("Not enough points: 71 requested, 70 available");
+
+        assertThat(customer.getPointsBalance()).isEqualTo(70);
+        verify(pointTransactionRepository, never()).save(any());
+    }
+
+    @Test
+    void redeemForAnUnknownCustomerThrowsAndSavesNoEntry() {
+        when(customerRepository.findByIdForUpdate(999L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> pointsService.redeem(999L, new PointsRequest(10L, "Nobody")))
                 .isInstanceOf(CustomerNotFoundException.class)
                 .hasMessageContaining("999");
 

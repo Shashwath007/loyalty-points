@@ -7,8 +7,10 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
 /**
- * The JSON a client sends to change a customer's points. Earning uses it now, and redeeming will use
- * it in Step 9.
+ * The JSON a client sends to change a customer's points. Earning and redeeming both use it.
+ *
+ * <p>WHY points is positive for both: the address already says whether points are added or taken
+ * away, so nobody has to wonder what a minus sign would mean.
  *
  * <p>The new rules here:
  * <ul>

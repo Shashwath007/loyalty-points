@@ -3,6 +3,7 @@ package com.shashwath.loyalty.entity;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.shashwath.loyalty.exception.InsufficientPointsException;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -29,6 +30,45 @@ class CustomerTest {
         assertThatThrownBy(() -> customer.addPoints(0))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> customer.addPoints(-50))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        assertThat(customer.getPointsBalance()).isEqualTo(100);
+    }
+
+    @Test
+    void redeemPointsLowersTheBalanceDownToZero() {
+        Customer customer = new Customer("Asha Rao", "asha@example.com");
+        customer.addPoints(100);
+
+        customer.redeemPoints(30);
+        assertThat(customer.getPointsBalance()).isEqualTo(70);
+
+        customer.redeemPoints(70);
+        assertThat(customer.getPointsBalance()).isZero();
+    }
+
+    // 101 is only one point too many. WHY so close: a mistake such as > instead of >= shows up
+    // exactly at the limit.
+    @Test
+    void redeemPointsRejectsMoreThanTheBalance() {
+        Customer customer = new Customer("Asha Rao", "asha@example.com");
+        customer.addPoints(100);
+
+        assertThatThrownBy(() -> customer.redeemPoints(101))
+                .isInstanceOf(InsufficientPointsException.class)
+                .hasMessage("Not enough points: 101 requested, 100 available");
+
+        assertThat(customer.getPointsBalance()).isEqualTo(100);
+    }
+
+    @Test
+    void redeemPointsRejectsZeroAndNegativeNumbers() {
+        Customer customer = new Customer("Asha Rao", "asha@example.com");
+        customer.addPoints(100);
+
+        assertThatThrownBy(() -> customer.redeemPoints(0))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> customer.redeemPoints(-50))
                 .isInstanceOf(IllegalArgumentException.class);
 
         assertThat(customer.getPointsBalance()).isEqualTo(100);

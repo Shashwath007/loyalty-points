@@ -6,6 +6,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.shashwath.loyalty.dto.PointsRequest;
 import com.shashwath.loyalty.entity.Customer;
 import com.shashwath.loyalty.entity.PointTransaction;
+import com.shashwath.loyalty.entity.TransactionType;
+import com.shashwath.loyalty.exception.InsufficientPointsException;
 import com.shashwath.loyalty.repository.CustomerRepository;
 import com.shashwath.loyalty.repository.PointTransactionRepository;
 import org.junit.jupiter.api.AfterEach;
@@ -79,16 +81,44 @@ class PointsServiceIntegrationTest {
         assertThat(ledgerTotal()).isEqualTo(100);
     }
 
+    @Test
+    void afterEarningAndRedeemingTheBalanceEqualsTheLedger() {
+        pointsService.earn(customerId, new PointsRequest(100L, "Order 1001"));
+        pointsService.redeem(customerId, new PointsRequest(30L, "Coffee voucher"));
+        pointsService.earn(customerId, new PointsRequest(20L, "Order 1002"));
+
+        assertThat(savedBalance()).isEqualTo(90);
+        assertThat(pointTransactionRepository.count()).isEqualTo(3);
+        assertThat(ledgerTotal()).isEqualTo(90);
+    }
+
+    @Test
+    void aRefusedRedeemChangesNeitherTheBalanceNorTheLedger() {
+        pointsService.earn(customerId, new PointsRequest(100L, "Order 1001"));
+
+        assertThatThrownBy(
+                () -> pointsService.redeem(customerId, new PointsRequest(101L, "Too much")))
+                .isInstanceOf(InsufficientPointsException.class);
+
+        assertThat(savedBalance()).isEqualTo(100);
+        assertThat(pointTransactionRepository.count()).isEqualTo(1);
+        assertThat(ledgerTotal()).isEqualTo(100);
+    }
+
     // Each call reads from the database again, because there is no transaction around the test.
     private long savedBalance() {
         return customerRepository.findById(customerId).orElseThrow().getPointsBalance();
     }
 
-    // The same as sum(entry.points for entry in entries) in Python. There are only EARN entries
-    // here, so we can simply add them up.
+    // Works out the balance from the ledger alone. Every entry stores a positive number, so EARN
+    // counts as plus and REDEEM as minus. In Python this would be:
+    //   sum(e.points if e.type == "EARN" else -e.points for e in entries)
+    // "condition ? a : b" is Java for "a if condition else b".
     private long ledgerTotal() {
         return pointTransactionRepository.findAll().stream()
-                .mapToLong(PointTransaction::getPoints)
+                .mapToLong((PointTransaction entry) -> entry.getType() == TransactionType.EARN
+                        ? entry.getPoints()
+                        : -entry.getPoints())
                 .sum();
     }
 }

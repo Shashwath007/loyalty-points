@@ -1,5 +1,6 @@
 package com.shashwath.loyalty.entity;
 
+import com.shashwath.loyalty.exception.InsufficientPointsException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -113,10 +114,28 @@ public class Customer {
         this.pointsBalance = Math.addExact(this.pointsBalance, points);
     }
 
+    // The only way to lower the balance.
+    //
+    // Both checks come before the subtraction, so if one of them throws, nothing has changed.
+    // Redeeming exactly the whole balance is allowed and leaves 0.
+    //
+    // WHY we refuse a negative number: subtracting -50 would add 50 points.
+    // WHY a plain minus is safe here: points is never larger than the balance, so the result is
+    // always between 0 and the old balance and cannot wrap around.
+    public void redeemPoints(long points) {
+        if (points <= 0) {
+            throw new IllegalArgumentException("Points to redeem must be greater than 0");
+        }
+        if (points > this.pointsBalance) {
+            throw new InsufficientPointsException(points, this.pointsBalance);
+        }
+        this.pointsBalance = this.pointsBalance - points;
+    }
+
     // Getters let other classes read the private fields. Python code usually reads attributes
     // directly, but in Java it is normal to keep fields private.
     // There are no setters. The name and email never change yet, and the balance only changes
-    // through addPoints.
+    // through addPoints and redeemPoints.
 
     public Long getId() {
         return id;

@@ -45,4 +45,12 @@ public class PointsController {
             @PathVariable Long customerId, @Valid @RequestBody PointsRequest request) {
         return pointsService.earn(customerId, request);
     }
+
+    // WHY 201 here too: redeeming takes points away, but it also creates a new ledger entry.
+    @PostMapping("/redeem")
+    @ResponseStatus(HttpStatus.CREATED)
+    public PointsChangeResponse redeem(
+            @PathVariable Long customerId, @Valid @RequestBody PointsRequest request) {
+        return pointsService.redeem(customerId, request);
+    }
 }
