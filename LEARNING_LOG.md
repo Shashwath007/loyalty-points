@@ -89,3 +89,26 @@ A short note for each step: what was built, and why.
 - `.\mvnw.cmd clean verify` ran 11 tests with no failures and ended in BUILD SUCCESS.
 - Real calls with `curl.exe` returned 201 for a new customer, 409 for the same email in capital letters, and 400 for a blank name with a bad email.
 - The SQL log showed exactly one insert.
+
+## Step 05: List and get customers
+
+**What was built**
+
+- `GET /api/customers`: returns all customers, sorted by id. With no customers it returns an empty list.
+- `GET /api/customers/{id}`: returns one customer, or 404 if the id does not exist.
+- `CustomerNotFoundException`: returns the 404.
+- `createdAt` is now cut to microseconds before saving.
+- Seven new tests: three for the service and four for the controller.
+
+**Why**
+
+- The `Location` header from Step 04 now points to an address that works.
+- The list is sorted, because a database may return rows in any order.
+- Reading methods use `@Transactional(readOnly = true)`, which does less work and protects against accidental changes.
+- Java's clock can be more precise than the database column. Without the cut, a customer could show a slightly different time when read back.
+
+**How it was checked**
+
+- `.\mvnw.cmd clean verify` ran 18 tests with no failures and ended in BUILD SUCCESS.
+- Seven real calls with `curl.exe` returned the expected answers: an empty list, two new customers, both in the list, one by id, 404 for id 999 and 400 for id "abc".
+- `createdAt` was exactly the same when the customer was created and when it was read back.

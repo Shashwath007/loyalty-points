@@ -5,7 +5,10 @@ import com.shashwath.loyalty.dto.CustomerResponse;
 import com.shashwath.loyalty.service.CustomerService;
 import jakarta.validation.Valid;
 import java.net.URI;
+import java.util.List;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -36,12 +39,29 @@ public class CustomerController {
     //
     // ResponseEntity lets us choose the status and headers, not only the body.
     // WHY 201 and not 200: 201 Created says that something new now exists, and the Location
-    // header says where to find it. The GET endpoint for that address comes in a later step.
+    // header says where to find it. The getById method below answers at that address.
     @PostMapping
     public ResponseEntity<CustomerResponse> create(@Valid @RequestBody CreateCustomerRequest request) {
         CustomerResponse response = customerService.create(request);
         return ResponseEntity
                 .created(URI.create("/api/customers/" + response.id()))
                 .body(response);
+    }
+
+    // There is no path here, so this answers GET /api/customers.
+    // Spring turns the Java list into a JSON array. With no customers it is an empty array and
+    // still 200, because "there are none yet" is a normal answer and not an error.
+    @GetMapping
+    public List<CustomerResponse> list() {
+        return customerService.list();
+    }
+
+    // {id} is a placeholder in the path, written the same way as in FastAPI.
+    // @PathVariable takes that part of the path and passes it in as the id parameter.
+    // Spring also converts the text to a Long. If it is not a number, such as "abc", Spring
+    // answers 400 and this method is never called.
+    @GetMapping("/{id}")
+    public CustomerResponse getById(@PathVariable Long id) {
+        return customerService.getById(id);
     }
 }

@@ -48,8 +48,11 @@ class CustomerRepositoryTest {
         assertThat(found).isNotSameAs(saved);
         assertThat(found.getName()).isEqualTo("Asha Rao");
         assertThat(found.getEmail()).isEqualTo("asha@example.com");
-        // Not the exact value: the database may store fewer decimal places than Java uses.
-        assertThat(found.getCreatedAt()).isNotNull();
+        // Exactly the same time as before saving. This works because Customer cuts the time to
+        // microseconds, which is as precise as the database column.
+        // saved.getCreatedAt() is checked too, so that two nulls could not pass as equal.
+        assertThat(saved.getCreatedAt()).isNotNull();
+        assertThat(found.getCreatedAt()).isEqualTo(saved.getCreatedAt());
     }
 
     @Test

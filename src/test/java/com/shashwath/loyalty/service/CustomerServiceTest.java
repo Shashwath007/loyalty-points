@@ -10,9 +10,12 @@ import static org.mockito.Mockito.when;
 import com.shashwath.loyalty.dto.CreateCustomerRequest;
 import com.shashwath.loyalty.dto.CustomerResponse;
 import com.shashwath.loyalty.entity.Customer;
+import com.shashwath.loyalty.exception.CustomerNotFoundException;
 import com.shashwath.loyalty.exception.DuplicateEmailException;
 import com.shashwath.loyalty.mapper.CustomerMapper;
 import com.shashwath.loyalty.repository.CustomerRepository;
+import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -20,6 +23,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Sort;
 
 /**
  * Checks the business rules on their own, without Spring and without a database.
@@ -79,5 +83,42 @@ class CustomerServiceTest {
                 .isInstanceOf(DuplicateEmailException.class);
 
         verify(customerRepository, never()).save(any());
+    }
+
+    @Test
+    void getByIdReturnsTheMatchingCustomer() {
+        // Optional.of puts a value in the box. The fake only answers like this for id 1.
+        when(customerRepository.findById(1L))
+                .thenReturn(Optional.of(new Customer("Asha Rao", "asha@example.com")));
+
+        CustomerResponse response = customerService.getById(1L);
+
+        assertThat(response.name()).isEqualTo("Asha Rao");
+        assertThat(response.email()).isEqualTo("asha@example.com");
+    }
+
+    @Test
+    void getByIdThrowsForAnUnknownId() {
+        when(customerRepository.findById(999L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> customerService.getById(999L))
+                .isInstanceOf(CustomerNotFoundException.class)
+                .hasMessageContaining("999");
+    }
+
+    @Test
+    void listAsksForSortingByIdAndKeepsTheOrderOfTheRepository() {
+        // Ravi comes first on purpose. WHY: it shows that the service keeps the order it is
+        // given. The sorting itself is the job of the database.
+        when(customerRepository.findAll(Sort.by("id"))).thenReturn(List.of(
+                new Customer("Ravi Kumar", "ravi@example.com"),
+                new Customer("Asha Rao", "asha@example.com")));
+
+        List<CustomerResponse> customers = customerService.list();
+
+        // extracting picks one value from each item, like [c.name for c in customers].
+        assertThat(customers).extracting(CustomerResponse::name)
+                .containsExactly("Ravi Kumar", "Asha Rao");
+        verify(customerRepository).findAll(Sort.by("id"));
     }
 }

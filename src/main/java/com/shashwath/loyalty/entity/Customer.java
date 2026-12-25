@@ -9,6 +9,7 @@ import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 
 /**
  * One customer. Each object of this class matches one row in the "customers" table.
@@ -69,9 +70,14 @@ public class Customer {
 
     // @PrePersist makes JPA call this method just before the first save, similar to
     // auto_now_add=True in Django. WHY: nobody can forget to set the time.
+    //
+    // WHY truncatedTo(MICROS): Java can measure time more finely than the database column stores,
+    // which is 6 decimal places (microseconds). Without this, a customer could show one time when
+    // created and a slightly different one when read back. Cutting the extra digits off first
+    // means both are always the same.
     @PrePersist
     void setCreatedAt() {
-        this.createdAt = Instant.now();
+        this.createdAt = Instant.now().truncatedTo(ChronoUnit.MICROS);
     }
 
     // Getters let other classes read the private fields. Python code usually reads attributes
