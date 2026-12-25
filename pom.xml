@@ -66,6 +66,28 @@
         </dependency>
 
         <!--
+          WHY: lets us work with database rows as Java objects, like SQLAlchemy or the Django ORM.
+          JPA is the standard set of rules, Hibernate is the library that does the work, and
+          Spring Data writes the common queries for us. This starter brings in all three.
+        -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-jpa</artifactId>
+        </dependency>
+
+        <!--
+          WHY: H2 is a small database that runs inside our app, so there is nothing to install.
+          WHY runtime scope: our code never uses H2 classes directly, it only talks to JPA. H2 is
+          needed when the app runs, not when it is compiled. With this scope, the compiler stops
+          us from using H2 classes by accident, which makes moving to MySQL later easier.
+        -->
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
+        <!--
           WHY: testing tools such as JUnit (similar to pytest), Mockito (similar to unittest.mock)
           and AssertJ. Scope "test" means they are available only to tests and never ship with
           the app, like a dev dependency in Python.

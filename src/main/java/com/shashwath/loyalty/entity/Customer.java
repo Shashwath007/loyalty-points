@@ -1,0 +1,96 @@
+package com.shashwath.loyalty.entity;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
+import java.time.Instant;
+
+/**
+ * One customer. Each object of this class matches one row in the "customers" table.
+ *
+ * <p>{@code @Entity} tells JPA to store this class in the database, like a Django model or a
+ * SQLAlchemy mapped class.
+ *
+ * <p>{@code @Table} sets the table name, like {@code __tablename__} in SQLAlchemy. It also holds the
+ * unique constraint. WHY we name the constraint: the name appears in error messages, and
+ * "uk_customers_email" is much clearer than a random generated name. WHY the database checks it:
+ * two requests could arrive at the same moment, and only the database can reliably stop both from
+ * saving the same email.
+ *
+ * <p>WHY a normal class and not a record: a record can never change after it is created. JPA has to
+ * create an empty object first and then fill in the fields, and it sets the id only after the row
+ * is saved. A record allows neither.
+ */
+@Entity
+@Table(
+        name = "customers",
+        uniqueConstraints = @UniqueConstraint(name = "uk_customers_email", columnNames = "email"))
+public class Customer {
+
+    // @Id marks the primary key.
+    // @GeneratedValue with IDENTITY means the database picks the next number when a row is
+    // inserted, like an auto-increment column.
+    // WHY Long and not long: Long can be null, which means "not saved yet".
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    // @Column describes the column, like Column(String(100), nullable=False) in SQLAlchemy.
+    // The column takes its name from the field.
+    @Column(nullable = false, length = 100)
+    private String name;
+
+    @Column(nullable = false, length = 255)
+    private String email;
+
+    // Instant is an exact moment in time, with no time zone confusion.
+    // updatable = false: Hibernate never includes this column in an UPDATE, because the moment
+    // a customer was created cannot change. The column name becomes created_at.
+    @Column(nullable = false, updatable = false)
+    private Instant createdAt;
+
+    // WHY JPA needs this: when it reads a row, it first creates an empty object with this
+    // constructor and then fills in the fields.
+    // WHY protected: our own code should not create a customer without a name and an email.
+    protected Customer() {
+    }
+
+    // The constructor our own code uses. There is no id or createdAt here, because
+    // those are set automatically.
+    public Customer(String name, String email) {
+        this.name = name;
+        this.email = email;
+    }
+
+    // @PrePersist makes JPA call this method just before the first save, similar to
+    // auto_now_add=True in Django. WHY: nobody can forget to set the time.
+    @PrePersist
+    void setCreatedAt() {
+        this.createdAt = Instant.now();
+    }
+
+    // Getters let other classes read the private fields. Python code usually reads attributes
+    // directly, but in Java it is normal to keep fields private.
+    // There are no setters, because nothing needs to change a customer yet.
+
+    public Long getId() {
+        return id;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+}

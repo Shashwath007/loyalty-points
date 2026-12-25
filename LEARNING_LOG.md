@@ -44,3 +44,25 @@ A short note for each step: what was built, and why.
 - `.\mvnw.cmd clean verify` ran 2 tests with no failures and ended in BUILD SUCCESS.
 - The packaged jar was started with `java -jar`, and `curl.exe -i http://localhost:8080/api/health` returned 200 with the expected JSON.
 - The app was then stopped, and port 8080 was free again.
+
+## Step 03: Customer entity and repository with H2
+
+**What was built**
+
+- `Customer`: a class that matches one row in the `customers` table (id, name, email, created time).
+- `CustomerRepository`: an interface for saving and finding customers. Spring writes the code behind it.
+- H2: a small database that runs in memory inside the app.
+- Three tests that use a real H2 database.
+
+**Why**
+
+- JPA lets us work with Java objects while Hibernate writes the SQL, like SQLAlchemy or the Django ORM.
+- H2 needs no installation, so we can learn the basics first. Its data is lost when the app stops. MySQL comes later.
+- The database itself enforces unique emails, because two requests could arrive at the same moment.
+- The SQL is shown in the logs so we can learn from it.
+
+**How it was checked**
+
+- `.\mvnw.cmd clean verify` ran 5 tests with no failures and ended in BUILD SUCCESS.
+- The packaged app started, and its log showed the `customers` table being created with the `uk_customers_email` constraint.
+- `GET /api/health` still returned 200. The app was then stopped, and port 8080 was free again.
