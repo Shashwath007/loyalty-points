@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import org.springframework.beans.TypeMismatchException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -68,6 +69,21 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     public ResponseEntity<Object> handleInsufficientPoints(
             InsufficientPointsException ex, WebRequest request) {
         return respond(ex, HttpStatus.CONFLICT, ex.getMessage(), request);
+    }
+
+    // Another request kept the customer's row locked for too long, so this one gave up waiting.
+    // This is the parent class of Spring's lock errors, so it covers all of them.
+    //
+    // WHY we may tell the client to try again: the transaction was undone and nothing was saved.
+    // Sending the same request again can therefore never add or take the points twice.
+    //
+    // We do not use the exception's own message, because it contains SQL.
+    @ExceptionHandler(PessimisticLockingFailureException.class)
+    public ResponseEntity<Object> handleLockTimeout(
+            PessimisticLockingFailureException ex, WebRequest request) {
+        String message =
+                "This customer is being updated by another request. Please try again.";
+        return respond(ex, HttpStatus.CONFLICT, message, request);
     }
 
     // The catch-all. Spring always picks the most specific handler, so this one only runs when

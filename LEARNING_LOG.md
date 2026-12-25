@@ -202,3 +202,41 @@ A short note for each step: what was built, and why.
 - Real calls with `curl.exe` earned 100 points, redeemed 30 and then 70, and ended at 0. Asking for 71 of 70 points, or 1 of 0, returned 409.
 - The SQL log showed that a refused redeem only reads the customer and writes nothing.
 - Not tested yet: two requests at exactly the same moment. That is Step 10.
+
+## Step 10: Proof that points stay correct under concurrent requests
+
+**What was built**
+
+- `PointsConcurrencyTest`: 20 threads redeem or earn at the same moment, and one test keeps a row locked for too long.
+- A lock timeout: a request waits at most 3 seconds for a locked customer.
+- A 409 with "This customer is being updated by another request. Please try again." when that time is up.
+- Four new tests.
+
+**Why**
+
+- Tests that make one call after another cannot find these bugs. They only appear when requests overlap.
+- Without a time limit of our own, one stuck request could hold up others for longer than we want.
+- Trying again after this 409 is safe, because the transaction was undone and nothing was saved.
+
+**What went wrong when the lock was removed**
+
+I temporarily replaced `findByIdForUpdate` with the normal `findById` and ran the test again. Two of the three tests failed:
+
+| Test | What was checked | Expected | Without the lock |
+| --- | --- | --- | --- |
+| 20 redeems of 10, balance 100 | successful redeems | 10 | 20 |
+| | refused redeems | 10 | 0 |
+| | saved balance | 0 | 70 |
+| | ledger total | 0 | -100 |
+| 20 earns of 5, balance 0 | saved balance | 100 | 10 |
+
+- The customer spent 200 points but only had 100, and the balance still showed 70.
+- The check constraint did not help, because the saved balance itself never went below zero.
+- The numbers depend on timing, so another run without the lock can give different ones.
+- The lock timeout test still passed, because the UPDATE also has to wait for a locked row.
+
+**How it was checked**
+
+- With the lock back in place, `PointsConcurrencyTest` passed every time: once before the experiment and three more times after it.
+- `.\mvnw.cmd clean verify` ran 58 tests with no failures and ended in BUILD SUCCESS.
+- 20 real redeem requests sent at once with `curl.exe` gave exactly 10 times 201 and 10 times 409, and the balance was 0. 20 earn requests at once all returned 201, and the balance was 100.

@@ -21,6 +21,7 @@ import java.time.Instant;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -148,6 +149,20 @@ class PointsControllerTest {
                 .andExpect(jsonPath("$.fieldErrors[1].message").value("must be greater than 0"));
 
         verify(pointsService, never()).redeem(any(), any());
+    }
+
+    @Test
+    void redeemReturns409WhenTheCustomerStaysLocked() throws Exception {
+        when(pointsService.redeem(1L, new PointsRequest(10L, "Coffee")))
+                .thenThrow(new PessimisticLockingFailureException("secret SQL detail"));
+
+        postRedeem("""
+                {"points": 10, "description": "Coffee"}
+                """)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.message").value("This customer is being updated by "
+                        + "another request. Please try again."));
     }
 
     private ResultActions postEarn(String json) throws Exception {
