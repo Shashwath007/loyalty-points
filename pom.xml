@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  pom.xml is the one file that tells Maven what this project is and what it needs.
+  If you know Python: think of it as pyproject.toml. Maven itself plays the part of
+  pip (downloads libraries) plus a build tool (compiles, tests and packages).
+  POM stands for "Project Object Model".
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+
+    <!-- The version of the pom.xml format itself, not of our project. For Maven 3 it is always 4.0.0. -->
+    <modelVersion>4.0.0</modelVersion>
+
+    <!--
+      WHY a parent: our pom inherits settings from it, a bit like a Python class inheriting
+      from a base class. Spring Boot's parent brings a long list of library versions that are
+      tested to work together, plus sensible build defaults.
+      WHY relativePath is empty: by default Maven looks for the parent in the folder above
+      this one. Empty means "do not look on disk, get it from the Maven repository".
+    -->
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.5.16</version>
+        <relativePath/>
+    </parent>
+
+    <!--
+      WHY these: together they are the unique name of our project, just as a package name and
+      version identify something on PyPI.
+      groupId    = who owns it (a reversed domain style name)
+      artifactId = what it is called
+      version    = SNAPSHOT means "still being developed, not a final release"
+      packaging  = what the build produces. A jar is a zip of compiled Java, similar to a wheel.
+    -->
+    <groupId>com.shashwath</groupId>
+    <artifactId>loyalty-points</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+    <packaging>jar</packaging>
+
+    <!-- WHY: a readable name and summary for people and tools. They do not change the build. -->
+    <name>Loyalty Points</name>
+    <description>A loyalty points service built with Spring Boot</description>
+
+    <!--
+      WHY properties: named values used by the build, like constants at the top of a Python file.
+      The Spring Boot parent reads java.version and tells the compiler to target Java 21.
+    -->
+    <properties>
+        <java.version>21</java.version>
+    </properties>
+
+    <!--
+      WHY dependencies: the libraries we use, like the lines in requirements.txt.
+      There are no version numbers here on purpose. The parent picks them, so every Spring
+      library stays on a matching version.
+      A "starter" is a bundle: one entry pulls in a whole set of related libraries.
+    -->
+    <dependencies>
+
+        <!-- WHY: everything needed for a REST API: Spring MVC, JSON support and a built in Tomcat web server. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <!--
+          WHY: testing tools such as JUnit (similar to pytest), Mockito (similar to unittest.mock)
+          and AssertJ. Scope "test" means they are available only to tests and never ship with
+          the app, like a dev dependency in Python.
+        -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+    </dependencies>
+
+    <!--
+      WHY there is no build section yet: spring-boot-maven-plugin packages the app as one
+      runnable jar, but it needs a main class to start from, and we have no Java code yet.
+      The main class arrives in Step 2, so the plugin is added then.
+    -->
+
+</project>
