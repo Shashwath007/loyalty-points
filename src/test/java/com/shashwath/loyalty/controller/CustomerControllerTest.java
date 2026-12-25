@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.shashwath.loyalty.dto.CreateCustomerRequest;
 import com.shashwath.loyalty.dto.CustomerResponse;
+import com.shashwath.loyalty.entity.Tier;
 import com.shashwath.loyalty.exception.CustomerNotFoundException;
 import com.shashwath.loyalty.exception.DuplicateEmailException;
 import com.shashwath.loyalty.service.CustomerService;
@@ -29,11 +30,14 @@ import org.springframework.test.web.servlet.ResultActions;
 @WebMvcTest(CustomerController.class)
 class CustomerControllerTest {
 
+    // Asha is a new customer. Ravi has earned 1000 points and spent 800 of them.
     private static final CustomerResponse ASHA = new CustomerResponse(
-            1L, "Asha Rao", "asha@example.com", Instant.parse("2026-01-15T10:30:00Z"));
+            1L, "Asha Rao", "asha@example.com", 0, 0, Tier.SILVER,
+            Instant.parse("2026-01-15T10:30:00Z"));
 
     private static final CustomerResponse RAVI = new CustomerResponse(
-            2L, "Ravi Kumar", "ravi@example.com", Instant.parse("2026-01-16T11:45:00Z"));
+            2L, "Ravi Kumar", "ravi@example.com", 200, 1000, Tier.GOLD,
+            Instant.parse("2026-01-16T11:45:00Z"));
 
     @Autowired
     private MockMvc mockMvc;
@@ -58,6 +62,9 @@ class CustomerControllerTest {
                 .andExpect(jsonPath("$.id").value(1))
                 .andExpect(jsonPath("$.name").value("Asha Rao"))
                 .andExpect(jsonPath("$.email").value("asha@example.com"))
+                .andExpect(jsonPath("$.balance").value(0))
+                .andExpect(jsonPath("$.lifetimePoints").value(0))
+                .andExpect(jsonPath("$.tier").value("SILVER"))
                 .andExpect(jsonPath("$.createdAt").value("2026-01-15T10:30:00Z"));
     }
 
@@ -113,6 +120,9 @@ class CustomerControllerTest {
                 .andExpect(jsonPath("$.id").value(1))
                 .andExpect(jsonPath("$.name").value("Asha Rao"))
                 .andExpect(jsonPath("$.email").value("asha@example.com"))
+                .andExpect(jsonPath("$.balance").value(0))
+                .andExpect(jsonPath("$.lifetimePoints").value(0))
+                .andExpect(jsonPath("$.tier").value("SILVER"))
                 .andExpect(jsonPath("$.createdAt").value("2026-01-15T10:30:00Z"));
     }
 
@@ -143,7 +153,10 @@ class CustomerControllerTest {
                 .andExpect(jsonPath("$[0].id").value(1))
                 .andExpect(jsonPath("$[0].name").value("Asha Rao"))
                 .andExpect(jsonPath("$[1].id").value(2))
-                .andExpect(jsonPath("$[1].name").value("Ravi Kumar"));
+                .andExpect(jsonPath("$[1].name").value("Ravi Kumar"))
+                .andExpect(jsonPath("$[1].balance").value(200))
+                .andExpect(jsonPath("$[1].lifetimePoints").value(1000))
+                .andExpect(jsonPath("$[1].tier").value("GOLD"));
     }
 
     private ResultActions postCustomer(String json) throws Exception {

@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.shashwath.loyalty.dto.PointsRequest;
 import com.shashwath.loyalty.entity.Customer;
 import com.shashwath.loyalty.entity.PointTransaction;
+import com.shashwath.loyalty.entity.Tier;
 import com.shashwath.loyalty.entity.TransactionType;
 import com.shashwath.loyalty.exception.InsufficientPointsException;
 import com.shashwath.loyalty.repository.CustomerRepository;
@@ -103,6 +104,18 @@ class PointsServiceIntegrationTest {
         assertThat(savedBalance()).isEqualTo(100);
         assertThat(pointTransactionRepository.count()).isEqualTo(1);
         assertThat(ledgerTotal()).isEqualTo(100);
+    }
+
+    @Test
+    void theLifetimePointsAndTheTierSurviveARedeem() {
+        pointsService.earn(customerId, new PointsRequest(900L, "Order 1001"));
+        pointsService.earn(customerId, new PointsRequest(300L, "Order 1002"));
+        pointsService.redeem(customerId, new PointsRequest(700L, "Gift card"));
+
+        Customer found = customerRepository.findById(customerId).orElseThrow();
+        assertThat(found.getPointsBalance()).isEqualTo(500);
+        assertThat(found.getLifetimePoints()).isEqualTo(1200);
+        assertThat(found.getTier()).isEqualTo(Tier.GOLD);
     }
 
     // Each call reads from the database again, because there is no transaction around the test.

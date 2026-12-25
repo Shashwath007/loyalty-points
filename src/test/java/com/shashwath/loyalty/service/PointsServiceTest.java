@@ -12,6 +12,7 @@ import com.shashwath.loyalty.dto.PointsChangeResponse;
 import com.shashwath.loyalty.dto.PointsRequest;
 import com.shashwath.loyalty.entity.Customer;
 import com.shashwath.loyalty.entity.PointTransaction;
+import com.shashwath.loyalty.entity.Tier;
 import com.shashwath.loyalty.entity.TransactionType;
 import com.shashwath.loyalty.exception.CustomerNotFoundException;
 import com.shashwath.loyalty.exception.InsufficientPointsException;
@@ -87,6 +88,7 @@ class PointsServiceTest {
         assertThat(entry.getDescription()).isEqualTo("Order 1001");
 
         assertThat(response.balance()).isEqualTo(150);
+        assertThat(response.tier()).isEqualTo(Tier.SILVER);
         assertThat(response.transaction().type()).isEqualTo(TransactionType.EARN);
         assertThat(response.transaction().points()).isEqualTo(50);
         assertThat(response.transaction().description()).isEqualTo("Order 1001");
@@ -125,6 +127,7 @@ class PointsServiceTest {
         assertThat(entry.getDescription()).isEqualTo("Coffee voucher");
 
         assertThat(response.balance()).isEqualTo(70);
+        assertThat(response.tier()).isEqualTo(Tier.SILVER);
         assertThat(response.transaction().type()).isEqualTo(TransactionType.REDEEM);
         assertThat(response.transaction().points()).isEqualTo(30);
         assertThat(response.transaction().description()).isEqualTo("Coffee voucher");

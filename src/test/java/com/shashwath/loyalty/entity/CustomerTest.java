@@ -36,6 +36,35 @@ class CustomerTest {
     }
 
     @Test
+    void earningPointsMovesTheCustomerUpThroughTheTiers() {
+        Customer customer = new Customer("Asha Rao", "asha@example.com");
+        assertThat(customer.getTier()).isEqualTo(Tier.SILVER);
+
+        customer.addPoints(999);
+        assertThat(customer.getTier()).isEqualTo(Tier.SILVER);
+
+        customer.addPoints(1);
+        assertThat(customer.getTier()).isEqualTo(Tier.GOLD);
+
+        customer.addPoints(4000);
+        assertThat(customer.getTier()).isEqualTo(Tier.PLATINUM);
+        assertThat(customer.getLifetimePoints()).isEqualTo(5000);
+    }
+
+    @Test
+    void redeemingKeepsTheLifetimePointsAndTheTier() {
+        Customer customer = new Customer("Asha Rao", "asha@example.com");
+        customer.addPoints(1000);
+
+        customer.redeemPoints(800);
+
+        assertThat(customer.getPointsBalance()).isEqualTo(200);
+        assertThat(customer.getLifetimePoints()).isEqualTo(1000);
+        // 200 points alone would only be SILVER. The tier looks at what was earned.
+        assertThat(customer.getTier()).isEqualTo(Tier.GOLD);
+    }
+
+    @Test
     void redeemPointsLowersTheBalanceDownToZero() {
         Customer customer = new Customer("Asha Rao", "asha@example.com");
         customer.addPoints(100);

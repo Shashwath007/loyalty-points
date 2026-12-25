@@ -1,5 +1,6 @@
 package com.shashwath.loyalty.dto;
 
+import com.shashwath.loyalty.entity.Tier;
 import java.time.Instant;
 
 /**
@@ -12,6 +13,16 @@ import java.time.Instant;
  *   <li>A private column added to the entity later would show up in the JSON by accident. Here,
  *       only the fields we list are ever sent.</li>
  * </ul>
+ *
+ * <p>The balance is what the customer can spend now. The lifetime points are everything they ever
+ * earned, and they decide the tier. The tier becomes its name in the JSON, such as "GOLD".
  */
-public record CustomerResponse(Long id, String name, String email, Instant createdAt) {
+public record CustomerResponse(
+        Long id,
+        String name,
+        String email,
+        long balance,
+        long lifetimePoints,
+        Tier tier,
+        Instant createdAt) {
 }

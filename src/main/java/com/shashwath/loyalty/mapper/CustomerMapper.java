@@ -27,6 +27,9 @@ public class CustomerMapper {
                 customer.getId(),
                 customer.getName(),
                 customer.getEmail(),
+                customer.getPointsBalance(),
+                customer.getLifetimePoints(),
+                customer.getTier(),
                 customer.getCreatedAt());
     }
 }

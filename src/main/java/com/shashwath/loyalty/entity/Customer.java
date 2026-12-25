@@ -29,15 +29,21 @@ import org.hibernate.annotations.Check;
  * create an empty object first and then fill in the fields, and it sets the id only after the row
  * is saved. A record allows neither.
  *
- * <p>{@code @Check} adds a rule that the database itself enforces: the balance can never go below
- * zero. WHY we want it: our Java code will check this too, but if that code ever has a bug, the
- * database is the last safety net and refuses the change.
+ * <p>{@code @Check} adds a rule that the database itself enforces. WHY we want it: our Java code
+ * checks these rules too, but if that code ever has a bug, the database is the last safety net and
+ * refuses the change. There are two rules:
+ * <ul>
+ *   <li>The balance can never go below zero.</li>
+ *   <li>The lifetime points can never be lower than the balance. WHY: nobody can have more points
+ *       left than they ever earned.</li>
+ * </ul>
  */
 @Entity
 @Table(
         name = "customers",
         uniqueConstraints = @UniqueConstraint(name = "uk_customers_email", columnNames = "email"))
 @Check(name = "ck_customers_points_balance", constraints = "points_balance >= 0")
+@Check(name = "ck_customers_lifetime_points", constraints = "lifetime_points >= points_balance")
 public class Customer {
 
     // @Id marks the primary key.
@@ -72,6 +78,12 @@ public class Customer {
     @Column(nullable = false)
     private long pointsBalance = 0;
 
+    // All points the customer has ever earned. Redeeming does not lower this number.
+    // WHY we need it as well as the balance: the reward tier depends on it, and customers should
+    // not lose their tier because they use their points.
+    @Column(nullable = false)
+    private long lifetimePoints = 0;
+
     // WHY JPA needs this: when it reads a row, it first creates an empty object with this
     // constructor and then fills in the fields.
     // WHY protected: our own code should not create a customer without a name and an email.
@@ -97,7 +109,7 @@ public class Customer {
         this.createdAt = Instant.now().truncatedTo(ChronoUnit.MICROS);
     }
 
-    // The only way to increase the balance.
+    // The only way to increase the balance and the lifetime points.
     //
     // WHY the rule lives here and not only in the service: the entity protects its own data. No
     // matter which code calls this method, the balance can never be changed in a wrong way. That
@@ -111,10 +123,17 @@ public class Customer {
         if (points <= 0) {
             throw new IllegalArgumentException("Points to add must be greater than 0");
         }
-        this.pointsBalance = Math.addExact(this.pointsBalance, points);
+        // WHY we work out both numbers before we change anything: if the second addition threw an
+        // exception after the first number was already saved in the field, the two would no
+        // longer fit together. This way, either both change or neither does.
+        long newBalance = Math.addExact(this.pointsBalance, points);
+        long newLifetimePoints = Math.addExact(this.lifetimePoints, points);
+        this.pointsBalance = newBalance;
+        this.lifetimePoints = newLifetimePoints;
     }
 
-    // The only way to lower the balance.
+    // The only way to lower the balance. The lifetime points stay as they are, because the points
+    // were still earned.
     //
     // Both checks come before the subtraction, so if one of them throws, nothing has changed.
     // Redeeming exactly the whole balance is allowed and leaves 0.
@@ -134,7 +153,7 @@ public class Customer {
 
     // Getters let other classes read the private fields. Python code usually reads attributes
     // directly, but in Java it is normal to keep fields private.
-    // There are no setters. The name and email never change yet, and the balance only changes
+    // There are no setters. The name and email never change yet, and the points only change
     // through addPoints and redeemPoints.
 
     public Long getId() {
@@ -155,5 +174,23 @@ public class Customer {
 
     public long getPointsBalance() {
         return pointsBalance;
+    }
+
+    public long getLifetimePoints() {
+        return lifetimePoints;
+    }
+
+    // The tier is worked out every time and is not a column in the database, like a @property in
+    // Python. JPA only stores fields here, so it ignores this method.
+    //
+    // WHY we do not store it: a stored tier could disagree with the points, for example after
+    // someone changes the limits in Tier. A calculated one is always right. An upgrade also needs
+    // no extra code: it simply happens when enough points have been earned.
+    //
+    // WHY the balance is different, although it could be calculated too: that would mean reading
+    // and adding up the whole ledger every time. The tier only needs one number that we already
+    // have, so it costs almost nothing.
+    public Tier getTier() {
+        return Tier.forLifetimePoints(lifetimePoints);
     }
 }

@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 import com.shashwath.loyalty.dto.CreateCustomerRequest;
 import com.shashwath.loyalty.dto.CustomerResponse;
 import com.shashwath.loyalty.entity.Customer;
+import com.shashwath.loyalty.entity.Tier;
 import com.shashwath.loyalty.exception.CustomerNotFoundException;
 import com.shashwath.loyalty.exception.DuplicateEmailException;
 import com.shashwath.loyalty.mapper.CustomerMapper;
@@ -73,6 +74,10 @@ class CustomerServiceTest {
 
         assertThat(response.name()).isEqualTo("Asha Rao");
         assertThat(response.email()).isEqualTo("asha@example.com");
+        // Every new customer starts with nothing, in the lowest tier.
+        assertThat(response.balance()).isZero();
+        assertThat(response.lifetimePoints()).isZero();
+        assertThat(response.tier()).isEqualTo(Tier.SILVER);
     }
 
     @Test
@@ -101,14 +106,21 @@ class CustomerServiceTest {
 
     @Test
     void getByIdReturnsTheMatchingCustomer() {
+        // The balance and the lifetime points are different on purpose. WHY: if the mapper mixed
+        // them up, two equal numbers would hide the mistake.
+        Customer customer = new Customer("Asha Rao", "asha@example.com");
+        customer.addPoints(1000);
+        customer.redeemPoints(800);
         // Optional.of puts a value in the box. The fake only answers like this for id 1.
-        when(customerRepository.findById(1L))
-                .thenReturn(Optional.of(new Customer("Asha Rao", "asha@example.com")));
+        when(customerRepository.findById(1L)).thenReturn(Optional.of(customer));
 
         CustomerResponse response = customerService.getById(1L);
 
         assertThat(response.name()).isEqualTo("Asha Rao");
         assertThat(response.email()).isEqualTo("asha@example.com");
+        assertThat(response.balance()).isEqualTo(200);
+        assertThat(response.lifetimePoints()).isEqualTo(1000);
+        assertThat(response.tier()).isEqualTo(Tier.GOLD);
     }
 
     @Test

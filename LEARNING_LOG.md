@@ -240,3 +240,25 @@ I temporarily replaced `findByIdForUpdate` with the normal `findById` and ran th
 - With the lock back in place, `PointsConcurrencyTest` passed every time: once before the experiment and three more times after it.
 - `.\mvnw.cmd clean verify` ran 58 tests with no failures and ended in BUILD SUCCESS.
 - 20 real redeem requests sent at once with `curl.exe` gave exactly 10 times 201 and 10 times 409, and the balance was 0. 20 earn requests at once all returned 201, and the balance was 100.
+
+## Step 11: Reward tiers
+
+**What was built**
+
+- `Tier`: SILVER from 0, GOLD from 1000 and PLATINUM from 5000 lifetime points.
+- `lifetimePoints` on `Customer`: all points ever earned. Earning raises it, and redeeming leaves it alone.
+- The customer JSON now also contains `balance`, `lifetimePoints` and `tier`. The answer to earn and redeem contains the `tier`.
+- A new database rule: lifetime points can never be lower than the balance.
+- Eleven new tests.
+
+**Why**
+
+- The tier depends on what was earned, not on what is left, so customers do not lose their tier by using their points.
+- The tier is calculated and not stored. A stored tier could disagree with the points, and calculating it costs almost nothing. Upgrades therefore need no extra code.
+- The limits are only in `Tier`, so there is one place to change them.
+
+**How it was checked**
+
+- `.\mvnw.cmd clean verify` ran 69 tests with no failures and ended in BUILD SUCCESS.
+- The startup log showed the new column and both check constraints.
+- Real calls with `curl.exe`: 999 points was SILVER, one more point made it GOLD, redeeming 800 kept it GOLD, and 5000 lifetime points made it PLATINUM.

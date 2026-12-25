@@ -90,7 +90,7 @@ public class PointsService {
     }
 
     // Writes one line in the ledger and builds the answer. Call it after the balance has changed,
-    // because the answer contains the new balance.
+    // because the answer contains the new balance and the new tier.
     private PointsChangeResponse saveLedgerEntry(
             Customer customer, TransactionType type, PointsRequest request) {
         // The ledger entry is a new object that Hibernate does not know yet, so we do save it.
@@ -98,6 +98,8 @@ public class PointsService {
                 customer, type, request.points(), request.description()));
 
         return new PointsChangeResponse(
-                pointTransactionMapper.toResponse(transaction), customer.getPointsBalance());
+                pointTransactionMapper.toResponse(transaction),
+                customer.getPointsBalance(),
+                customer.getTier());
     }
 }

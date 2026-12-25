@@ -13,6 +13,7 @@ import com.shashwath.loyalty.dto.BalanceResponse;
 import com.shashwath.loyalty.dto.PointsChangeResponse;
 import com.shashwath.loyalty.dto.PointsRequest;
 import com.shashwath.loyalty.dto.TransactionResponse;
+import com.shashwath.loyalty.entity.Tier;
 import com.shashwath.loyalty.entity.TransactionType;
 import com.shashwath.loyalty.exception.CustomerNotFoundException;
 import com.shashwath.loyalty.exception.InsufficientPointsException;
@@ -62,7 +63,7 @@ class PointsControllerTest {
         TransactionResponse entry = new TransactionResponse(
                 7L, TransactionType.EARN, 120, "Order 1001", Instant.parse("2026-01-15T10:30:00Z"));
         when(pointsService.earn(1L, new PointsRequest(120L, "Order 1001")))
-                .thenReturn(new PointsChangeResponse(entry, 270));
+                .thenReturn(new PointsChangeResponse(entry, 270, Tier.SILVER));
 
         postEarn("""
                 {"points": 120, "description": "Order 1001"}
@@ -73,7 +74,8 @@ class PointsControllerTest {
                 .andExpect(jsonPath("$.transaction.points").value(120))
                 .andExpect(jsonPath("$.transaction.description").value("Order 1001"))
                 .andExpect(jsonPath("$.transaction.createdAt").value("2026-01-15T10:30:00Z"))
-                .andExpect(jsonPath("$.balance").value(270));
+                .andExpect(jsonPath("$.balance").value(270))
+                .andExpect(jsonPath("$.tier").value("SILVER"));
     }
 
     @Test
@@ -108,7 +110,7 @@ class PointsControllerTest {
                 8L, TransactionType.REDEEM, 30, "Coffee voucher",
                 Instant.parse("2026-01-15T10:30:00Z"));
         when(pointsService.redeem(1L, new PointsRequest(30L, "Coffee voucher")))
-                .thenReturn(new PointsChangeResponse(entry, 70));
+                .thenReturn(new PointsChangeResponse(entry, 70, Tier.GOLD));
 
         postRedeem("""
                 {"points": 30, "description": "Coffee voucher"}
@@ -119,7 +121,8 @@ class PointsControllerTest {
                 .andExpect(jsonPath("$.transaction.points").value(30))
                 .andExpect(jsonPath("$.transaction.description").value("Coffee voucher"))
                 .andExpect(jsonPath("$.transaction.createdAt").value("2026-01-15T10:30:00Z"))
-                .andExpect(jsonPath("$.balance").value(70));
+                .andExpect(jsonPath("$.balance").value(70))
+                .andExpect(jsonPath("$.tier").value("GOLD"));
     }
 
     @Test

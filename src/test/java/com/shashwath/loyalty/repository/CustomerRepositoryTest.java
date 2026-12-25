@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.shashwath.loyalty.entity.Customer;
+import com.shashwath.loyalty.entity.Tier;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
@@ -88,6 +89,8 @@ class CustomerRepositoryTest {
 
         Customer found = customerRepository.findById(saved.getId()).orElseThrow();
         assertThat(found.getPointsBalance()).isZero();
+        assertThat(found.getLifetimePoints()).isZero();
+        assertThat(found.getTier()).isEqualTo(Tier.SILVER);
 
         // WHY plain SQL: our Java code offers no way to set a negative balance, and that is good.
         // This plays the part of a bug that gets past the Java code, to prove that the database
@@ -96,5 +99,18 @@ class CustomerRepositoryTest {
                 "update customers set points_balance = -1 where id = ?", saved.getId()))
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("CK_CUSTOMERS_POINTS_BALANCE");
+    }
+
+    @Test
+    void theDatabaseRejectsLifetimePointsBelowTheBalance() {
+        Customer customer = new Customer("Asha Rao", "asha@example.com");
+        customer.addPoints(100);
+        Customer saved = customerRepository.saveAndFlush(customer);
+
+        // The balance is 100, so 99 lifetime points would mean that one point came from nowhere.
+        assertThatThrownBy(() -> jdbcTemplate.update(
+                "update customers set lifetime_points = 99 where id = ?", saved.getId()))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("CK_CUSTOMERS_LIFETIME_POINTS");
     }
 }
