@@ -66,3 +66,26 @@ A short note for each step: what was built, and why.
 - `.\mvnw.cmd clean verify` ran 5 tests with no failures and ended in BUILD SUCCESS.
 - The packaged app started, and its log showed the `customers` table being created with the `uk_customers_email` constraint.
 - `GET /api/health` still returned 200. The app was then stopped, and port 8080 was free again.
+
+## Step 04: Create customer endpoint
+
+**What was built**
+
+- `POST /api/customers`: creates a customer and returns 201 with a `Location` header.
+- `CreateCustomerRequest` and `CustomerResponse`: the JSON that comes in and goes out.
+- `CustomerController` handles HTTP, `CustomerService` holds the rules, and `CustomerMapper` converts between the API records and the entity.
+- `DuplicateEmailException`: returns 409 when the email is already in use.
+- Six tests: two for the service and four for the controller.
+
+**Why**
+
+- Each class has one job, so it is easier to read, test and change.
+- Bad input is stopped with a 400 before it reaches the service.
+- Emails are stripped and lowercased, so `Asha@Example.com` and `asha@example.com` count as the same person.
+- The service checks for duplicates to give a clear error. The unique constraint in the database is the real safety net when two requests arrive together.
+
+**How it was checked**
+
+- `.\mvnw.cmd clean verify` ran 11 tests with no failures and ended in BUILD SUCCESS.
+- Real calls with `curl.exe` returned 201 for a new customer, 409 for the same email in capital letters, and 400 for a blank name with a bad email.
+- The SQL log showed exactly one insert.

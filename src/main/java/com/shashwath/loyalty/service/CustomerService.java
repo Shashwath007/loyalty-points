@@ -1,0 +1,59 @@
+package com.shashwath.loyalty.service;
+
+import com.shashwath.loyalty.dto.CreateCustomerRequest;
+import com.shashwath.loyalty.dto.CustomerResponse;
+import com.shashwath.loyalty.entity.Customer;
+import com.shashwath.loyalty.exception.DuplicateEmailException;
+import com.shashwath.loyalty.mapper.CustomerMapper;
+import com.shashwath.loyalty.repository.CustomerRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * The business rules for customers.
+ *
+ * <p>WHY the rules live here and not in the controller: the controller's job is HTTP (paths, status
+ * codes, JSON). A rule such as "emails must be unique" is true no matter how a request arrives.
+ * Here it can be reused, for example by a file import, and tested without a web server.
+ *
+ * <p>{@code @Service} works like {@code @Component}: Spring creates one object of this class. The
+ * different name tells the reader that this class holds business logic.
+ */
+@Service
+public class CustomerService {
+
+    private final CustomerRepository customerRepository;
+    private final CustomerMapper customerMapper;
+
+    // Constructor injection: Spring sees what this constructor needs and passes it in. With only
+    // one constructor, no annotation is required.
+    //
+    // WHY this is better than @Autowired on a field:
+    // - The fields can be final, so they are always set and never change.
+    // - The object cannot exist without what it needs.
+    // - A test can simply call new CustomerService(...) with fake parts, without Spring.
+    public CustomerService(CustomerRepository customerRepository, CustomerMapper customerMapper) {
+        this.customerRepository = customerRepository;
+        this.customerMapper = customerMapper;
+    }
+
+    // @Transactional runs the whole method in one database transaction, like
+    // "with session.begin():" in SQLAlchemy or @transaction.atomic in Django.
+    // If the method finishes, the changes are saved. If it throws a RuntimeException, they are
+    // all undone, so we never keep half-finished work.
+    @Transactional
+    public CustomerResponse create(CreateCustomerRequest request) {
+        // This check gives a clear error in the normal case, but it is not a full guarantee.
+        // Two requests at the same moment can both get "false" here, and both try to save.
+        // The real safety net is the unique constraint in the database: it accepts one row and
+        // rejects the other. For now that rare case returns a 500. Step 6 will turn that
+        // database error into a 409 as well.
+        if (customerRepository.existsByEmail(request.email())) {
+            throw new DuplicateEmailException();
+        }
+
+        // We use the object that save returns, because it has the new id and createdAt.
+        Customer saved = customerRepository.save(customerMapper.toEntity(request));
+        return customerMapper.toResponse(saved);
+    }
+}

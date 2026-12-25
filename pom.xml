@@ -66,6 +66,16 @@
         </dependency>
 
         <!--
+          WHY: checks incoming data using annotations such as @NotBlank and @Email, much like
+          Pydantic does in FastAPI. The web starter does not include this, so without it those
+          annotations would do nothing.
+        -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+
+        <!--
           WHY: lets us work with database rows as Java objects, like SQLAlchemy or the Django ORM.
           JPA is the standard set of rules, Hibernate is the library that does the work, and
           Spring Data writes the common queries for us. This starter brings in all three.
