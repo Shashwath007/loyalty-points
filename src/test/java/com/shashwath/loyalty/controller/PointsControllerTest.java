@@ -226,6 +226,20 @@ class PointsControllerTest {
         verify(pointsService, never()).getTransactions(any(), anyInt(), anyInt());
     }
 
+    // One more than the largest page we allow.
+    @Test
+    void transactionsWithAHugePageReturns400WithoutCallingTheService() throws Exception {
+        mockMvc.perform(get("/api/customers/{customerId}/points/transactions", 1)
+                        .param("page", "1000001"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.length()").value(1))
+                .andExpect(jsonPath("$.fieldErrors[0].field").value("page"))
+                .andExpect(jsonPath("$.fieldErrors[0].message")
+                        .value("must be less than or equal to 1000000"));
+
+        verify(pointsService, never()).getTransactions(any(), anyInt(), anyInt());
+    }
+
     @Test
     void transactionsOfAnUnknownCustomerReturns404() throws Exception {
         when(pointsService.getTransactions(999L, 0, 10))

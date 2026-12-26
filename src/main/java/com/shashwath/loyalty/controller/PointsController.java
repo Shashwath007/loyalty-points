@@ -47,10 +47,13 @@ public class PointsController {
     // @Min and @Max are checked before this method runs, and a wrong value gives a 400.
     // WHY there is a maximum size: without one, a single request could ask for a million entries,
     // and that would slow down the database and the app for everybody else.
+    // WHY there is a maximum page: to reach a page, the database skips page x size entries, and
+    // Spring cannot skip more than 2,147,483,647. A larger number would fail with a 500, although
+    // the mistake is in the request. With these two limits, we never skip more than 100 million.
     @GetMapping("/transactions")
     public PageResponse<TransactionResponse> getTransactions(
             @PathVariable Long customerId,
-            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "0") @Min(0) @Max(1000000) int page,
             @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size) {
         return pointsService.getTransactions(customerId, page, size);
     }

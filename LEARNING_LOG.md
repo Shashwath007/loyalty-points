@@ -286,3 +286,21 @@ I temporarily replaced `findByIdForUpdate` with the normal `findById` and ran th
 - The startup log showed the new index.
 - Real calls with `curl.exe`: first, second and default page, a page after the end, invalid values, a second customer and an unknown customer.
 - The SQL log showed three queries for a page of four entries: does the customer exist, the entries, and the total.
+
+## Step 12 fix: Page limit and an unneeded join
+
+**What was wrong**
+
+- A huge page number, such as `page=2147483647`, gave a 500 instead of a 400.
+- The history queries joined the `customers` table, although every ledger entry already has the `customer_id`.
+
+**How it was found**
+
+- The 500: an extra `curl.exe` call with the largest possible page number. No test covered that case.
+- The join: reading the SQL log of a normal call.
+
+**How it was fixed**
+
+- `page` can now be 1000000 at most. The database skips `page` x `size` entries, and Spring cannot skip more than 2,147,483,647. One new test covers the limit.
+- `findByCustomerId` now has its own `@Query`, which filters on the `customer_id` column directly.
+- `.\mvnw.cmd clean verify` ran 78 tests with no failures. Real calls gave a 400 for the huge page, and the SQL log showed no join.
