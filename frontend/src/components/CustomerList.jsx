@@ -55,24 +55,40 @@ function CustomerTable({ onRetry }) {
 
   return (
     // Only this area scrolls sideways if the table is too wide.
+    //
+    // On a phone, index.css turns each row into a small block. WHY one table for both and not a
+    // second list for phones: two copies would differ one day, and a screen reader would find
+    // everything twice.
+    // WHY the role attributes: normally, a <table> does not need them. But some browsers stop
+    // treating it as a table when CSS changes how it is arranged. The roles say what each part is,
+    // no matter how it looks. So a screen reader still says "Balance" before the number.
+    //
     // tabIndex makes it reachable with the Tab key. WHY: people who use only a keyboard can then
     // scroll it with the arrow keys. Screen readers use the caption as its name.
     <div className="table-area" role="region" aria-labelledby="customers-caption" tabIndex={0}>
-      <table className="table">
+      <table className="table customers" role="table">
         <caption id="customers-caption">All customers, oldest first</caption>
-        <thead>
-          <tr>
+        <thead role="rowgroup">
+          <tr role="row">
             {/* scope tells screen readers which cells a heading belongs to. */}
-            <th scope="col">Name</th>
-            <th scope="col">Email</th>
-            <th scope="col">Tier</th>
-            <th scope="col" className="number">
+            <th scope="col" role="columnheader">
+              Name
+            </th>
+            <th scope="col" role="columnheader">
+              Email
+            </th>
+            <th scope="col" role="columnheader">
+              Tier
+            </th>
+            <th scope="col" role="columnheader" className="number">
               Balance
             </th>
-            <th scope="col">Customer since</th>
+            <th scope="col" role="columnheader">
+              Customer since
+            </th>
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
           {/*
             .map() makes a new list by calling a function for every item. In Python, this would be
             [row(customer) for customer in customers].
@@ -87,8 +103,8 @@ function CustomerTable({ onRetry }) {
             autoescaping.
           */}
           {result.data.map((customer) => (
-            <tr key={customer.id}>
-              <th scope="row">
+            <tr key={customer.id} role="row">
+              <th scope="row" role="rowheader" className="name">
                 {/*
                   WHY a real link and not a row that reacts to clicks: a link can be reached with the
                   Tab key, opened in a new tab and copied, and screen readers call it a link. For a
@@ -96,12 +112,28 @@ function CustomerTable({ onRetry }) {
                 */}
                 <a href={`#/customers/${customer.id}`}>{customer.name}</a>
               </th>
-              <td>{customer.email}</td>
-              <td>
+              <td role="cell" className="email">
+                {customer.email}
+              </td>
+              <td role="cell" className="tier-cell">
                 <TierBadge tier={customer.tier} />
               </td>
-              <td className="number">{formatNumber(customer.balance)}</td>
-              <td className="date">
+              <td role="cell" className="number">
+                {/*
+                  On a phone, nobody can see the column headings, and a number alone could mean
+                  anything. So this label appears there, and only there.
+                  WHY aria-hidden: a screen reader already reads the heading. Without this, it would
+                  say "Balance" twice.
+                */}
+                <span className="phone-label" aria-hidden="true">
+                  Balance{' '}
+                </span>
+                {formatNumber(customer.balance)}
+              </td>
+              <td role="cell" className="date">
+                <span className="phone-label" aria-hidden="true">
+                  Customer since{' '}
+                </span>
                 {/* People see the short date, and programs can read the exact time. */}
                 <time dateTime={customer.createdAt}>{formatDate(customer.createdAt)}</time>
               </td>

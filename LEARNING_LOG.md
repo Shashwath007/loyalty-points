@@ -514,3 +514,28 @@ I temporarily replaced `findByIdForUpdate` with the normal `findById` and ran th
 - Five quick clicks on "Next" with slow answers stopped at the last page, and the rows matched the page number.
 - With a failing history request, the balance and the form stayed, and "Try again" loaded the history.
 - At 375 pixels wide, only the table area scrolled sideways.
+
+## Step 21: Phone layout and API status
+
+**What was built**
+
+- The API status in the header now follows every request, not only the health check.
+- On a phone, each row of the two tables becomes a small block with the most important values on its first line.
+- On a phone, the box with the balance has the same padding as the form below it.
+
+**Why**
+
+- Before, the header could still say "API connected" after a form got no answer.
+- A 404 or 409 still means "connected", because only a running backend can send it. A cancelled request says nothing, so it changes nothing.
+- `api.js` keeps the status, because every request goes through it. No timer is needed.
+- On a phone, people had to scroll a table sideways to see the balance or the points.
+- Both layouts use the same HTML table, so there is no second copy to keep up to date. The `role` attributes make sure that screen readers still find a table with its headings.
+
+**How it was checked**
+
+- `npm run lint` gave no warnings and `npm run build` succeeded.
+- In Microsoft Edge with all requests blocked, the header said "API not reachable" and the form kept its values. After that, a 409 alone brought back "API connected".
+- Leaving five pages while they were loading never showed "API not reachable".
+- At 375 and 320 pixels wide, nothing scrolled sideways and nothing was cut off, even with a very long name, email address and description.
+- At 1100 pixels wide, the pages looked exactly the same with the styles of step 20.
+- The accessibility tree of Edge still had both tables with their rows and headings. A real screen reader was not tested.

@@ -174,8 +174,9 @@ a:focus-visible,
 }
 
 /*
-  WHY overflow-x here: on a phone, the table is wider than the screen. Then only this box scrolls
-  sideways, and the page itself stays where it is.
+  WHY overflow-x here: with a long email address, the table can be wider than the window. Then only
+  this box scrolls sideways, and the page itself stays where it is.
+  On a phone, the rows look different, see the end of this file.
 */
 .table-area {
   overflow-x: auto;
@@ -228,6 +229,11 @@ a:focus-visible,
 
 .table .date {
   white-space: nowrap;
+}
+
+/* A label inside a table cell. Only phones need it, see the end of this file. */
+.phone-label {
+  display: none;
 }
 
 .tier {
@@ -455,15 +461,119 @@ a:focus-visible,
   font-size: 0.9rem;
 }
 
-/* Only for narrow screens such as phones: less empty space at the sides. */
+/*
+  Only for narrow screens such as phones. "@media" is like an if: the rules inside only count while
+  the window is at most 40rem wide. They replace the rules above, because they come later.
+*/
 @media (max-width: 40rem) {
+  /* Less empty space at the sides. */
   .header,
   .main,
+  .facts,
   .form {
     padding: var(--space-medium);
   }
 
   .footer {
     padding: 0 var(--space-medium) var(--space-medium);
+  }
+
+  /*
+    The tables. Five columns do not fit on a phone, so each row becomes a small block.
+    WHY we change the same HTML and do not write a second version: see CustomerList.jsx.
+
+    "block" switches off the arrangement in columns.
+  */
+  .table,
+  .table caption,
+  .table tbody {
+    display: block;
+  }
+
+  /*
+    The headings of the columns have no columns to stand above any more. We make them invisible.
+    WHY not display: none: that would also hide them from screen readers, which still use them.
+  */
+  .table thead {
+    display: block;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  /*
+    Each row is a small grid with two columns. The right one is as wide as the number in it, and the
+    left one gets the rest.
+    WHY minmax(0, 1fr) and not 1fr: 1fr never gets narrower than its longest word.
+  */
+  .table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.25rem var(--space-medium);
+    align-items: baseline;
+    padding: var(--space-medium);
+    border-top: 1px solid var(--color-border);
+  }
+
+  /*
+    A drawing of the block, line by line. Each cell says below which name in the drawing it takes, so
+    the order on the screen can differ from the order in the HTML.
+  */
+  .customers tbody tr {
+    grid-template-areas:
+      'main number'
+      'second second'
+      'third third'
+      'last last';
+  }
+
+  .transactions tbody tr {
+    grid-template-areas:
+      'main number'
+      'second second'
+      'last last';
+  }
+
+  .table .name,
+  .table .description {
+    grid-area: main;
+    font-weight: 600;
+  }
+
+  .table .number {
+    grid-area: number;
+    font-weight: 600;
+  }
+
+  .table .tier-cell,
+  .table .type {
+    grid-area: second;
+  }
+
+  .table .email {
+    grid-area: third;
+  }
+
+  .table .date {
+    grid-area: last;
+    white-space: normal;
+  }
+
+  /* The block has its own space and line, and every text may break if it is too long. */
+  .table tbody th,
+  .table tbody td {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .phone-label {
+    display: inline;
+    color: var(--color-neutral-text);
+    font-size: 0.9rem;
+    font-weight: 400;
   }
 }

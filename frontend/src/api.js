@@ -27,6 +27,42 @@ export class ApiRequestError extends Error {
   }
 }
 
+// What we know about the backend: 'checking' (no request has finished yet), 'connected' or
+// 'unreachable'. The header shows it.
+// WHY it is here and not in a component: every request goes through this file. So the header can
+// follow all of them, and the pages and forms do not have to report anything.
+// WHY no timer that asks again and again: it would keep the backend and the phone busy all day. The
+// status is as new as the last request, and that is the moment when it matters to the user.
+let apiStatus = 'checking'
+
+// The functions that want to know about a change. A Set is like a set in Python.
+const statusListeners = new Set()
+
+function setApiStatus(newStatus) {
+  if (newStatus === apiStatus) {
+    return
+  }
+  apiStatus = newStatus
+  for (const listener of statusListeners) {
+    listener()
+  }
+}
+
+export function getApiStatus() {
+  return apiStatus
+}
+
+// Calls "listener" after each change. The function that we return stops this again.
+export function subscribeToApiStatus(listener) {
+  statusListeners.add(listener)
+  return () => statusListeners.delete(listener)
+}
+
+// For "Try again": show "Checking API..." until the next request has finished.
+export function forgetApiStatus() {
+  setApiStatus('checking')
+}
+
 // Sends one request and returns the JSON of the answer. Every call in this file uses it.
 // WHY one helper: all calls then handle errors in the same way, and we cannot forget it in one.
 // There is no "export" in front, so other files cannot use it, like a _private function in Python.
@@ -46,15 +82,21 @@ async function request(path, options = {}) {
   } catch (error) {
     // A cancelled request also ends up here. We pass that error on unchanged, so its name is still
     // "AbortError". WHY: somebody cancelled it on purpose, so it must not look like a problem.
+    // It also says nothing about the backend, so the status stays as it is.
     if (options.signal?.aborted) {
       throw error
     }
     // Otherwise there was no answer that we may read: the backend is not running, or CORS refuses
     // us. The browser does not tell us which one, so we name the most likely reason.
+    setApiStatus('unreachable')
     throw new ApiRequestError(
       'The API cannot be reached. Please check that the backend is running on port 8080.',
     )
   }
+
+  // We have an answer. WHY we do not look at its status first: a 404 or a 409 is also an answer.
+  // Only a running backend can tell us that a customer does not exist or has too few points.
+  setApiStatus('connected')
 
   let body = null
   try {

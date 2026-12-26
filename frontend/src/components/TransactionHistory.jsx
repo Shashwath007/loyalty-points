@@ -72,7 +72,8 @@ export default function TransactionHistory({ customerId, request, onRequest }) {
   )
 }
 
-// CustomerList.jsx explains the parts of a table, .map() and the key.
+// CustomerList.jsx explains the parts of a table, the roles, .map() and the key.
+// On a phone, no value needs a label here: the words, the sign and the date speak for themselves.
 function TransactionTable({ transactions, busy }) {
   return (
     // aria-busy tells screen readers that these rows are about to be replaced.
@@ -83,33 +84,43 @@ function TransactionTable({ transactions, busy }) {
       aria-busy={busy}
       tabIndex={0}
     >
-      <table className="table">
+      <table className="table transactions" role="table">
         <caption id="history-caption">Points earned and redeemed, newest first</caption>
-        <thead>
-          <tr>
-            <th scope="col">Date</th>
-            <th scope="col">Type</th>
-            <th scope="col">Description</th>
-            <th scope="col" className="number">
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">
+              Date
+            </th>
+            <th scope="col" role="columnheader">
+              Type
+            </th>
+            <th scope="col" role="columnheader">
+              Description
+            </th>
+            <th scope="col" role="columnheader" className="number">
               Points
             </th>
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
           {transactions.map((transaction) => {
             // The backend always sends a positive number, and the type says in which direction.
             // WHY a word and a sign, and no colours: everybody can read them.
             const redeemed = transaction.type === 'REDEEM'
             return (
-              <tr key={transaction.id}>
-                <td className="date">
+              <tr key={transaction.id} role="row">
+                <td role="cell" className="date">
                   <time dateTime={transaction.createdAt}>
                     {formatDateTime(transaction.createdAt)}
                   </time>
                 </td>
-                <td>{redeemed ? 'Redeemed' : 'Earned'}</td>
-                <td className="description">{transaction.description}</td>
-                <td className="number">
+                <td role="cell" className="type">
+                  {redeemed ? 'Redeemed' : 'Earned'}
+                </td>
+                <td role="cell" className="description">
+                  {transaction.description}
+                </td>
+                <td role="cell" className="number">
                   {formatSignedPoints(redeemed ? -transaction.points : transaction.points)}
                 </td>
               </tr>

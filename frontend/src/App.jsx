@@ -1,5 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { getHealth, SWAGGER_URL } from './api.js'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import {
+  forgetApiStatus,
+  getApiStatus,
+  getHealth,
+  subscribeToApiStatus,
+  SWAGGER_URL,
+} from './api.js'
 import CustomerDetail from './components/CustomerDetail.jsx'
 import CustomerList from './components/CustomerList.jsx'
 import { useHashRoute } from './useHashRoute.js'
@@ -22,15 +28,20 @@ const CUSTOMER_ROUTE = /^\/customers\/([^/]+)$/
 // code that is checked when we build. Curly braces put a JavaScript value into it, like {{ ... }} in
 // Jinja. A CSS class is written className, because "class" already has a meaning in JavaScript.
 export default function App() {
-  // State is what a component remembers. useState gives back the current value and a function to
-  // change it. WHY not a normal variable: React would not notice the change. When we call
-  // setStatus, React runs App again and updates the page.
-  const [status, setStatus] = useState('checking')
+  // Whether the backend answers. api.js updates this value after every request.
+  // useHashRoute.js explains useSyncExternalStore: it reads a value that lives outside React, and
+  // runs App again when the value changes. App then only changes the text in the header. The page
+  // below keeps its key, so it is not loaded again and a form keeps what the user typed.
+  const status = useSyncExternalStore(subscribeToApiStatus, getApiStatus)
 
   // Which page the address asks for, such as "/" or "/customers/1".
   const route = useHashRoute()
 
-  // Counts how often the user pressed "Try again".
+  // State is what a component remembers. useState gives back the current value and a function to
+  // change it. WHY not a normal variable: React would not notice the change. When we call
+  // setAttempt, React runs App again and updates the page.
+  //
+  // This one counts how often the user pressed "Try again".
   // WHY this lives here and not in the pages: the header and the page both have to start again, so
   // that they always agree. A page cannot reach the header, because data only flows down, from a
   // parent to its children. So the state belongs in the closest parent of both, which is App.
@@ -39,7 +50,7 @@ export default function App() {
 
   // App gives this function to the page, and the button calls it.
   function retry() {
-    setStatus('checking')
+    forgetApiStatus()
     // The new value depends on the old one, so we give React a small function, like a lambda.
     setAttempt((previous) => previous + 1)
   }
@@ -52,21 +63,15 @@ export default function App() {
   // WHY it is not directly in the function: App runs again after every change of state, so the
   // request would be sent again and again. The list [view] at the end means "when the component
   // appears, and again each time view changes".
-  // WHY also after moving to another page: that page loads its own data. If the backend has stopped
-  // in the meantime, the header must say so too.
+  // WHY we ask at all, although the header follows every request: the page "Page not found." loads
+  // nothing, so without this the header would stay on "Checking API...".
   useEffect(() => {
     // An AbortController can cancel a request.
     const controller = new AbortController()
 
-    getHealth(controller.signal)
-      .then(() => setStatus('connected'))
-      .catch(() => {
-        // Cancelling also ends up here, because it makes fetch throw. That does not mean that the
-        // API is down, so we ignore it.
-        if (!controller.signal.aborted) {
-          setStatus('unreachable')
-        }
-      })
+    // We do not need the answer itself, because api.js has already noted whether there was one.
+    // WHY the empty catch: without it, the browser would report an error that nobody handled.
+    getHealth(controller.signal).catch(() => {})
 
     // React calls the function that we return here when the component goes away, and also before the
     // effect runs again.
