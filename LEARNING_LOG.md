@@ -539,3 +539,22 @@ I temporarily replaced `findByIdForUpdate` with the normal `findById` and ran th
 - At 375 and 320 pixels wide, nothing scrolled sideways and nothing was cut off, even with a very long name, email address and description.
 - At 1100 pixels wide, the pages looked exactly the same with the styles of step 20.
 - The accessibility tree of Edge still had both tables with their rows and headings. A real screen reader was not tested.
+
+## Step 22: README
+
+**What was built**
+
+- `README.md` with the features, the design decisions, the setup for H2 and MySQL, the API list and the known limits.
+- Two pictures of the app in `docs/images`, made with invented customers.
+
+**Why**
+
+- The README is the first thing that people see on GitHub. It should show in two minutes what the app does and how to start it.
+- The known limits are listed openly, so nobody has to find them on their own.
+
+**How it was checked**
+
+- I cloned the project from GitHub into a new folder and ran exactly the commands for Windows PowerShell. The backend, the Swagger page and the frontend answered, and all 85 tests passed.
+- The API list has the same 8 methods and addresses as `/v3/api-docs`. I also caused the status codes with real requests, except the 409 for earning, which needs a locked row.
+- A script compared the versions, limits and links with the code.
+- Not tested: the commands for macOS and Linux, and the MySQL part exactly as it is written in the README.
