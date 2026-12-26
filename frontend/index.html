@@ -1,0 +1,20 @@
+<!doctype html>
+<!--
+  The only HTML page of the app. It is almost empty, because React builds the visible part.
+  WHY lang: screen readers use it to choose the right pronunciation.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- Without this line, a phone would show the page tiny, as if on a large screen. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Files in the public folder are served as they are, so this is public/favicon.svg. -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Loyalty Points</title>
+  </head>
+  <body>
+    <!-- React puts the whole app inside this element. -->
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

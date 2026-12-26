@@ -378,3 +378,43 @@ I temporarily replaced `findByIdForUpdate` with the normal `findById` and ran th
 - After a restart, the customer was still there and Hibernate changed no table.
 - Without the profile, the app still used H2.
 - The password was in no log and in no file that Git would commit.
+
+## Step 16: React frontend skeleton
+
+**What was built**
+
+- A React app in the folder `frontend`, with Vite as its development server and build tool.
+- One page with the name of the app and a status: "Checking API...", "API connected" or "API not reachable".
+
+**Why**
+
+- The page proves that a browser can reach the backend, before we build anything larger on top of it.
+- `src/api.js` is the only file that knows the address of the backend, so there is one place to change it.
+- The port is always 5173, because the backend only allows `http://localhost:5173` (see step 14).
+
+**What each part of package.json is for**
+
+`package.json` describes a JavaScript project, like `pyproject.toml` in Python. It cannot contain comments, so they are here.
+
+- `private`: npm refuses to publish the project by accident.
+- `type: module`: our files use `import` and `export`, the modern way to share code between files.
+- `engines`: the Node version that the project needs.
+- `scripts`: short names for commands. `npm run dev` starts the development server, `npm run build` creates the files for a real web server in `dist/`, `npm run preview` shows that build, and `npm run lint` looks for mistakes, like ruff in Python.
+- `dependencies`: what the page itself needs. `react` describes the page, and `react-dom` puts it into the browser.
+- `devDependencies`: tools that we only need while we develop. `vite` is the server and build tool, `@vitejs/plugin-react` lets it understand JSX, and `oxlint` is the linter.
+- The versions are exact, without `^`, so an update only happens when we decide it.
+
+`package-lock.json` is written by npm. It records the exact version of every package, including the packages that our packages need. It belongs in Git, so that everyone gets the same ones. `node_modules/` holds the downloaded packages, like a virtual environment, and does not belong in Git.
+
+**How to start the backend and the frontend together**
+
+1. In the project folder, build the backend once with `.\mvnw.cmd clean verify`.
+2. In the same window, run `java -jar target\loyalty-points-0.0.1-SNAPSHOT.jar`.
+3. In a second window, go to the folder `frontend`. The first time, run `npm install`. Then run `npm run dev`.
+4. Open `http://localhost:5173`. Stop each program with Ctrl+C in its window.
+
+**How it was checked**
+
+- `npm run lint` gave no warnings, `npm run build` succeeded and `npm audit` found 0 vulnerabilities.
+- Microsoft Edge showed "API connected" while the backend was running. This also proves that CORS works in a real browser.
+- After the backend was stopped, the page showed "API not reachable" and the hint.

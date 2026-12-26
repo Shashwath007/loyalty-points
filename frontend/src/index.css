@@ -1,0 +1,97 @@
+/*
+  Names that start with -- are variables, like constants at the top of a Python file.
+  WHY: a colour or a distance is defined once and used everywhere, so the page stays consistent.
+*/
+:root {
+  --color-page: #f6f7fb;
+  --color-surface: #ffffff;
+  --color-text: #1f2937;
+  --color-border: #d9dde7;
+  --color-brand: #3730a3;
+
+  /* A dark text on a light background of the same colour is easy to read. */
+  --color-neutral-text: #374151;
+  --color-neutral-back: #e8eaf0;
+  --color-good-text: #14532d;
+  --color-good-back: #dcfce7;
+  --color-bad-text: #7f1d1d;
+  --color-bad-back: #fee2e2;
+
+  --space-small: 0.5rem;
+  --space-medium: 1rem;
+  --space-large: 2rem;
+}
+
+/* Count padding and border as part of the width. WHY: otherwise boxes grow larger than we said. */
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-page);
+  color: var(--color-text);
+  /* The font of the computer itself. WHY: it is easy to read and nothing has to be downloaded. */
+  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.5;
+}
+
+.header {
+  /* flex puts the name and the status next to each other. On a narrow screen, they wrap. */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-medium);
+  padding: var(--space-medium) var(--space-large);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.header h1 {
+  margin: 0;
+  color: var(--color-brand);
+  font-size: 1.5rem;
+}
+
+/*
+  The colours only support the text. WHY: some people cannot tell red and green apart, so the words
+  alone must be enough.
+*/
+.status {
+  margin: 0;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.status-checking {
+  color: var(--color-neutral-text);
+  background: var(--color-neutral-back);
+}
+
+.status-connected {
+  color: var(--color-good-text);
+  background: var(--color-good-back);
+}
+
+.status-unreachable {
+  color: var(--color-bad-text);
+  background: var(--color-bad-back);
+}
+
+.main {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: var(--space-large);
+}
+
+.hint {
+  margin: 0;
+  padding: var(--space-medium);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--space-small);
+}
