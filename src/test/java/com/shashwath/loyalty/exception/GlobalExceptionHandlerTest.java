@@ -21,12 +21,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
-/**
- * Checks that every kind of error gets the right status and the same JSON shape.
- *
- * <p>{@code @WebMvcTest} also loads classes marked with {@code @RestControllerAdvice}, so the real
- * GlobalExceptionHandler is used here. Only the service is fake.
- */
 @WebMvcTest(CustomerController.class)
 class GlobalExceptionHandlerTest {
 
@@ -78,7 +72,6 @@ class GlobalExceptionHandlerTest {
         mockMvc.perform(get("/api/customers/999"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").value("No customer with id 999"))
-                // An empty list, and not null or a missing key.
                 .andExpect(jsonPath("$.fieldErrors").isArray())
                 .andExpect(jsonPath("$.fieldErrors", empty()));
     }
@@ -95,7 +88,7 @@ class GlobalExceptionHandlerTest {
                         .value("A customer with this email already exists"));
     }
 
-    // WHY this test matters: without the parent class of our handler, this would be a 500.
+    // Without the parent class of the handler, this would be a 500.
     @Test
     void wrongMethodReturns405() throws Exception {
         mockMvc.perform(delete("/api/customers/1"))
@@ -120,7 +113,7 @@ class GlobalExceptionHandlerTest {
                 .andExpect(jsonPath("$.message").value("Something went wrong on our side"))
                 .andReturn().getResponse();
 
-        // Look at the whole response, headers included, and not only at the message field.
+        // Check the whole response including the headers, not only the message.
         assertThat(response.getContentAsString()).doesNotContain(privateMessage);
         assertThat(response.getHeaderNames()).allSatisfy(name ->
                 assertThat(response.getHeaders(name).toString()).doesNotContain(privateMessage));

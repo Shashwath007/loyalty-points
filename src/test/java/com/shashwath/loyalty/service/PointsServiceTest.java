@@ -36,7 +36,6 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 
-/** Checks the rules for points on their own, without Spring and without a database. */
 @ExtendWith(MockitoExtension.class)
 class PointsServiceTest {
 
@@ -51,7 +50,6 @@ class PointsServiceTest {
 
     private PointsService pointsService;
 
-    // The mapper is real, because it is simple and needs no database.
     @BeforeEach
     void setUp() {
         pointsService = new PointsService(
@@ -77,8 +75,7 @@ class PointsServiceTest {
     @Test
     void earnAddsThePointsAndSavesOneLedgerEntry() {
         Customer customer = customerWithPoints(100);
-        // Only the locking method is prepared here. If the service used the normal findById by
-        // mistake, it would find nobody and this test would fail.
+        // Only the locking method is stubbed, so the test fails if the service uses findById.
         when(customerRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(customer));
         when(pointTransactionRepository.save(any(PointTransaction.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
@@ -116,7 +113,7 @@ class PointsServiceTest {
     @Test
     void redeemTakesThePointsAndSavesOneLedgerEntry() {
         Customer customer = customerWithPoints(100);
-        // As in the earn test, only the locking method is prepared.
+        // Only the locking method is stubbed here too.
         when(customerRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(customer));
         when(pointTransactionRepository.save(any(PointTransaction.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
@@ -130,7 +127,7 @@ class PointsServiceTest {
         PointTransaction entry = savedEntry.getValue();
         assertThat(entry.getCustomer()).isSameAs(customer);
         assertThat(entry.getType()).isEqualTo(TransactionType.REDEEM);
-        // The ledger stores a positive number. The type says that the points were taken away.
+        // Always positive. The type gives the direction.
         assertThat(entry.getPoints()).isEqualTo(30);
         assertThat(entry.getDescription()).isEqualTo("Coffee voucher");
 
@@ -169,8 +166,7 @@ class PointsServiceTest {
     void getTransactionsAsksForTheRightPageAndReturnsIt() {
         Customer customer = customerWithPoints(100);
         when(customerRepository.existsById(1L)).thenReturn(true);
-        // The fake only answers if the page, the size and the sort order are exactly these.
-        // PageImpl is a simple ready-made Page: the entries, the question, and the total.
+        // Only matches this exact page, size and sort order.
         Pageable secondPage = PageRequest.of(1, 2, Sort.by("id").descending());
         when(pointTransactionRepository.findByCustomerId(1L, secondPage))
                 .thenReturn(new PageImpl<>(List.of(
@@ -185,7 +181,6 @@ class PointsServiceTest {
         assertThat(response.page()).isEqualTo(1);
         assertThat(response.size()).isEqualTo(2);
         assertThat(response.totalElements()).isEqualTo(5);
-        // 5 entries with 2 on each page need 3 pages.
         assertThat(response.totalPages()).isEqualTo(3);
     }
 

@@ -3,31 +3,24 @@ import { getTransactions } from '../api.js'
 import { formatDateTime, formatNumber, formatSignedPoints } from '../format.js'
 import { useApiData } from '../useApiData.js'
 
-// The points history of one customer, newest first and one page at a time.
-//
-// "request" is an object such as { page: 0 }. It says which page we want, and "onRequest" asks for
-// another one. Both live in CustomerDetail.jsx, which explains why.
+// "request" is an object such as { page: 0 }, and onRequest asks for another page.
 export default function TransactionHistory({ customerId, request, onRequest }) {
-  // CustomerDetail.jsx explains useCallback.
-  // WHY the whole request is in the list, and not only request.page: each new request is a new
-  // object, even for the same page. So asking for page 0 again really loads it again.
+  // Depends on the whole request and not only on the page, so that asking for the same page again
+  // reloads it.
   const load = useCallback(
     (signal) => getTransactions(customerId, request.page, signal),
     [customerId, request],
   )
-  // WHY keepOld: the old rows stay on the page until the new ones are there, so nothing jumps.
   const result = useApiData(load, { keepOld: true })
   const headingRef = useRef(null)
 
-  // Asks for the page that failed once more.
   function retry() {
-    // The button is about to go away. WHY we move the focus first: otherwise it would be lost, and
-    // people who use a keyboard would have to start again at the top of the page.
+    // The button is about to disappear, and the focus would be lost with it.
     headingRef.current.focus()
     onRequest({ page: request.page })
   }
 
-  // If there are old rows, "loaded" and an error can be true together: another page failed.
+  // With old rows on the page, an error can occur in the state 'loaded' too.
   const error = result.state === 'error' || result.outdated ? result.error : null
 
   return (
@@ -51,15 +44,13 @@ export default function TransactionHistory({ customerId, request, onRequest }) {
           <TransactionTable transactions={result.data.content} busy={result.refreshing} />
           <Pager
             data={result.data}
-            // While another page loads, we count from the page that is on its way. WHY: a second
-            // quick click on "Next" then goes one page further, and not to the same page again.
+            // Count from the page that is loading, so that a second quick click on "Next" moves on.
             currentPage={result.refreshing ? request.page : result.data.page}
             onPage={(page) => onRequest({ page })}
           />
         </>
       )}
 
-      {/* Only this part of the page shows the error. The balance and the form still work. */}
       {error && (
         <div className="message message-error" role="alert">
           <p>{error.message}</p>
@@ -72,11 +63,9 @@ export default function TransactionHistory({ customerId, request, onRequest }) {
   )
 }
 
-// CustomerList.jsx explains the parts of a table, the roles, .map() and the key.
-// On a phone, no value needs a label here: the words, the sign and the date speak for themselves.
+// CustomerList.jsx explains the roles.
 function TransactionTable({ transactions, busy }) {
   return (
-    // aria-busy tells screen readers that these rows are about to be replaced.
     <div
       className="table-area"
       role="region"
@@ -104,8 +93,7 @@ function TransactionTable({ transactions, busy }) {
         </thead>
         <tbody role="rowgroup">
           {transactions.map((transaction) => {
-            // The backend always sends a positive number, and the type says in which direction.
-            // WHY a word and a sign, and no colours: everybody can read them.
+            // A word and a sign, because the colour alone would not be accessible.
             const redeemed = transaction.type === 'REDEEM'
             return (
               <tr key={transaction.id} role="row">
@@ -132,7 +120,6 @@ function TransactionTable({ transactions, busy }) {
   )
 }
 
-// The buttons and the page number below the table.
 function Pager({ data, currentPage, onPage }) {
   const isFirst = currentPage <= 0
   const isLast = currentPage >= data.totalPages - 1
@@ -140,11 +127,8 @@ function Pager({ data, currentPage, onPage }) {
 
   return (
     <div className="pager">
-      {/*
-        WHY aria-disabled and not disabled: a disabled button loses the keyboard focus. Somebody who
-        reaches the last page with "Next" would suddenly be nowhere. So the button stays, looks
-        inactive, and a click does nothing.
-      */}
+      {/* aria-disabled and not disabled, because a disabled button loses the focus on the last
+          page. */}
       <button
         type="button"
         className="button"
@@ -153,13 +137,8 @@ function Pager({ data, currentPage, onPage }) {
       >
         Previous
       </button>
-      {/*
-        WHY + 1: the backend counts pages from 0, like the items of a list in Python. People count
-        from 1.
-        WHY the number comes from the data and not from the request: it then always belongs to the
-        rows above, even if the next page is still loading or has failed.
-        role="status" makes screen readers say the new page number.
-      */}
+      {/* Uses the page of the data and not of the request, so that it always matches the rows
+          above. */}
       <p role="status">
         Page {data.page + 1} of {formatNumber(data.totalPages)}
         <span className="total">

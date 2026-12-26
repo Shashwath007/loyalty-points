@@ -31,7 +31,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
-/** Checks the HTTP side of the points endpoints. */
 @WebMvcTest(PointsController.class)
 class PointsControllerTest {
 
@@ -96,7 +95,7 @@ class PointsControllerTest {
         verify(pointsService, never()).earn(any(), any());
     }
 
-    // Without our setting in application.properties, 10.5 would silently become 10.
+    // Depends on spring.jackson.deserialization.accept-float-as-int=false.
     @Test
     void earnWithDecimalPointsReturns400WithoutCallingTheService() throws Exception {
         postEarn("""
@@ -222,11 +221,10 @@ class PointsControllerTest {
                 .andExpect(jsonPath("$.fieldErrors[1].message")
                         .value("must be less than or equal to 100"));
 
-        // anyInt() and not any(): any() gives null, and null cannot become an int.
         verify(pointsService, never()).getTransactions(any(), anyInt(), anyInt());
     }
 
-    // One more than the largest page we allow.
+    // One more than the largest page allowed.
     @Test
     void transactionsWithAHugePageReturns400WithoutCallingTheService() throws Exception {
         mockMvc.perform(get("/api/customers/{customerId}/points/transactions", 1)

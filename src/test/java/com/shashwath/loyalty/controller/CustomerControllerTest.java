@@ -26,7 +26,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
-/** Checks the HTTP side of the customer endpoints: status codes, headers, JSON and validation. */
 @WebMvcTest(CustomerController.class)
 class CustomerControllerTest {
 
@@ -42,9 +41,6 @@ class CustomerControllerTest {
     @Autowired
     private MockMvc mockMvc;
 
-    // @MockitoBean puts a fake service into Spring in place of the real one, similar to
-    // app.dependency_overrides in FastAPI.
-    // WHY: @WebMvcTest does not load services, and this test is only about the web layer.
     @MockitoBean
     private CustomerService customerService;
 
@@ -53,7 +49,6 @@ class CustomerControllerTest {
         when(customerService.create(new CreateCustomerRequest("Asha Rao", "asha@example.com")))
                 .thenReturn(ASHA);
 
-        // Three double quotes start a text block, much like a triple-quoted string in Python.
         postCustomer("""
                 {"name": "Asha Rao", "email": "asha@example.com"}
                 """)
@@ -77,16 +72,12 @@ class CustomerControllerTest {
                 """)
                 .andExpect(status().isCreated());
 
-        // Two records are equal when all their values are equal, so this checks both fields.
-        // Creating the expected record also runs the clean-up, but these values are already
-        // clean, so it changes nothing here.
         verify(customerService).create(new CreateCustomerRequest("Asha Rao", "asha@example.com"));
     }
 
     @Test
     void blankNameAndInvalidEmailReturn400WithoutCallingTheService() throws Exception {
-        // Two separate requests. WHY: sent together, one broken rule would be enough to get a
-        // 400, and we would not notice if the other rule had stopped working.
+        // Two separate requests, because one broken rule is already enough for a 400.
         postCustomer("""
                 {"name": "   ", "email": "asha@example.com"}
                 """)
@@ -114,7 +105,6 @@ class CustomerControllerTest {
     void existingIdReturns200AndTheCustomer() throws Exception {
         when(customerService.getById(1L)).thenReturn(ASHA);
 
-        // {id} is filled in with the value after the comma.
         mockMvc.perform(get("/api/customers/{id}", 1))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(1))
@@ -146,7 +136,6 @@ class CustomerControllerTest {
     void listReturns200AndBothCustomersInOrder() throws Exception {
         when(customerService.list()).thenReturn(List.of(ASHA, RAVI));
 
-        // $[0] is the first item of the JSON array, just like items[0] in Python.
         mockMvc.perform(get("/api/customers"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2))

@@ -1,13 +1,8 @@
-# WHY this file exists: Windows ends lines with CRLF, Mac and Linux end them with LF.
-# These rules make Git handle line endings the same way on every computer.
-
-# Let Git detect text files and store them with LF in the repository.
+# Store text files with LF in the repository.
 * text=auto
 
-# mvnw is a Mac/Linux shell script, so it must always use LF.
-# With CRLF, the shell sees a hidden extra character on each line and the script fails.
+# The shell script fails with CRLF line endings.
 mvnw text eol=lf
 
-# .cmd files are Windows scripts, so they must always use CRLF.
-# With LF only, the Windows command prompt can misread lines and labels, and the script can break.
+# The Windows command prompt can misread labels in files with LF line endings.
 *.cmd text eol=crlf

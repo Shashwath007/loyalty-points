@@ -1,18 +1,13 @@
-/*
-  Names that start with -- are variables, like constants at the top of a Python file.
-  WHY: a colour or a distance is defined once and used everywhere, so the page stays consistent.
-*/
 :root {
   --color-page: #f6f7fb;
   --color-surface: #ffffff;
   --color-text: #1f2937;
   --color-border: #d9dde7;
-  /* The line around an input is darker than other lines. WHY: people must see where to type. */
+  /* Darker than other lines, so that inputs are easy to find. */
   --color-input-border: #6b7280;
   --color-brand: #3730a3;
   --color-brand-dark: #272073;
 
-  /* A dark text on a light background of the same colour is easy to read. */
   --color-neutral-text: #374151;
   --color-neutral-back: #e8eaf0;
   --color-good-text: #14532d;
@@ -32,7 +27,6 @@
   --space-large: 2rem;
 }
 
-/* Count padding and border as part of the width. WHY: otherwise boxes grow larger than we said. */
 * {
   box-sizing: border-box;
 }
@@ -41,13 +35,11 @@ body {
   margin: 0;
   background: var(--color-page);
   color: var(--color-text);
-  /* The font of the computer itself. WHY: it is easy to read and nothing has to be downloaded. */
   font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
   line-height: 1.5;
 }
 
 .header {
-  /* flex puts the name and the status next to each other. On a narrow screen, they wrap. */
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -64,10 +56,6 @@ body {
   font-size: 1.5rem;
 }
 
-/*
-  The colours only support the text. WHY: some people cannot tell red and green apart, so the words
-  alone must be enough.
-*/
 .status {
   margin: 0;
   padding: 0.25rem 0.75rem;
@@ -102,7 +90,6 @@ a {
   color: var(--color-brand);
 }
 
-/* The heading of each page. A very long name breaks instead of making the page wider. */
 .page-heading {
   margin: 0 0 var(--space-medium);
   font-size: 1.5rem;
@@ -114,14 +101,12 @@ a {
   margin: 0 0 var(--space-medium);
 }
 
-/* A box for one short text: loading, no customers, or an error. */
 .message {
   margin: 0;
   padding: var(--space-medium);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--space-small);
-  /* Break a very long word instead of letting it stick out of the box. */
   overflow-wrap: anywhere;
 }
 
@@ -152,17 +137,11 @@ a {
   background: var(--color-brand-dark);
 }
 
-/* While a form is being sent. */
 .button[aria-disabled='true'] {
   background: var(--color-neutral-text);
   cursor: progress;
 }
 
-/*
-  The thick line around the part that the keyboard is on.
-  WHY: people who move with the Tab key must see where they are. The gap keeps the line visible
-  next to a button of the same colour.
-*/
 .button:focus-visible,
 .form input:focus-visible,
 a:focus-visible,
@@ -173,11 +152,7 @@ a:focus-visible,
   outline-offset: 3px;
 }
 
-/*
-  WHY overflow-x here: with a long email address, the table can be wider than the window. Then only
-  this box scrolls sideways, and the page itself stays where it is.
-  On a phone, the rows look different, see the end of this file.
-*/
+/* Only the table scrolls sideways if it is too wide, not the whole page. */
 .table-area {
   overflow-x: auto;
   background: var(--color-surface);
@@ -187,7 +162,6 @@ a:focus-visible,
 
 .table {
   width: 100%;
-  /* One line between two cells instead of two lines with a gap. */
   border-collapse: collapse;
 }
 
@@ -212,16 +186,12 @@ a:focus-visible,
 }
 
 .table tbody th {
-  /* A very long name breaks into several lines, but the column never gets narrower than this. */
   min-width: 8rem;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 
-/*
-  Numbers are right-aligned, and all digits have the same width.
-  WHY: the ones, tens and hundreds stand below each other, so amounts are easy to compare.
-*/
+/* Digits of equal width, so that amounts line up. */
 .table .number {
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -231,7 +201,7 @@ a:focus-visible,
   white-space: nowrap;
 }
 
-/* A label inside a table cell. Only phones need it, see the end of this file. */
+/* Only shown on phones, see the end of this file. */
 .phone-label {
   display: none;
 }
@@ -260,10 +230,6 @@ a:focus-visible,
   background: var(--color-platinum-back);
 }
 
-/*
-  The facts about one customer.
-  The grid makes as many columns as fit, each at least 14rem wide, and only one on a phone.
-*/
 .facts {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
@@ -283,7 +249,6 @@ a:focus-visible,
 .facts dd {
   margin: 0;
   font-weight: 600;
-  /* A long email address breaks too. */
   overflow-wrap: anywhere;
 }
 
@@ -299,7 +264,6 @@ a:focus-visible,
   font-weight: 400;
 }
 
-/* A form in its own box. The space keeps it away from what is above and below. */
 .form {
   margin: var(--space-large) 0;
   padding: var(--space-large);
@@ -308,7 +272,6 @@ a:focus-visible,
   border-radius: var(--space-small);
 }
 
-/* On the list page, the heading above already has some space below it. */
 .page-heading + .form {
   margin-top: 0;
 }
@@ -318,7 +281,6 @@ a:focus-visible,
   font-size: 1.1rem;
 }
 
-/* The two choices, Earn and Redeem. Browsers draw a box around a fieldset, which we do not want. */
 .choices {
   display: flex;
   flex-wrap: wrap;
@@ -342,7 +304,6 @@ a:focus-visible,
   font-weight: 600;
 }
 
-/* Fields next to each other if there is room, and below each other on a phone. */
 .fields {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
@@ -357,12 +318,11 @@ a:focus-visible,
 }
 
 .field input {
-  /* Browsers give an input a fixed width. This makes it as wide as its column instead. */
   width: 100%;
   padding: var(--space-small);
   border: 1px solid var(--color-input-border);
   border-radius: var(--space-small);
-  /* Browsers use a small font in inputs. WHY we do not: an iPhone zooms in when a font is small. */
+  /* Browsers use a smaller font in inputs, and iPhones zoom in on those. */
   font: inherit;
 }
 
@@ -378,7 +338,6 @@ a:focus-visible,
   overflow-wrap: anywhere;
 }
 
-/* The result of the whole form, above the button. */
 .form-message {
   margin: 0 0 var(--space-medium);
   padding: var(--space-small) var(--space-medium);
@@ -406,22 +365,17 @@ a:focus-visible,
   margin-top: var(--space-medium);
 }
 
-/*
-  While another page loads, the old rows turn paler, but only after 0.3 seconds.
-  WHY the delay: most answers are faster than that, and the table would only flicker.
-*/
+/* The delay avoids a flicker, because most answers arrive sooner. */
 .table-area[aria-busy='true'] .table {
   opacity: 0.6;
   transition: opacity 0s 0.3s;
 }
 
 .table .description {
-  /* A very long word breaks into several lines, but the column never gets narrower than this. */
   min-width: 10rem;
   overflow-wrap: anywhere;
 }
 
-/* The page number between the two buttons. On a very narrow screen, they wrap. */
 .pager {
   display: flex;
   flex-wrap: wrap;
@@ -436,14 +390,12 @@ a:focus-visible,
   text-align: center;
 }
 
-/* The total goes on its own line, so the text stays narrow enough for a phone. */
 .pager .total {
   display: block;
   color: var(--color-neutral-text);
   font-size: 0.9rem;
 }
 
-/* Nothing happens on a click here, so the button looks flat and pale. */
 .pager .button[aria-disabled='true'] {
   background: var(--color-neutral-back);
   color: var(--color-neutral-text);
@@ -461,12 +413,8 @@ a:focus-visible,
   font-size: 0.9rem;
 }
 
-/*
-  Only for narrow screens such as phones. "@media" is like an if: the rules inside only count while
-  the window is at most 40rem wide. They replace the rules above, because they come later.
-*/
+/* Phones */
 @media (max-width: 40rem) {
-  /* Less empty space at the sides. */
   .header,
   .main,
   .facts,
@@ -478,22 +426,15 @@ a:focus-visible,
     padding: 0 var(--space-medium) var(--space-medium);
   }
 
-  /*
-    The tables. Five columns do not fit on a phone, so each row becomes a small block.
-    WHY we change the same HTML and do not write a second version: see CustomerList.jsx.
-
-    "block" switches off the arrangement in columns.
-  */
+  /* Five columns do not fit, so each row becomes a small block. */
   .table,
   .table caption,
   .table tbody {
     display: block;
   }
 
-  /*
-    The headings of the columns have no columns to stand above any more. We make them invisible.
-    WHY not display: none: that would also hide them from screen readers, which still use them.
-  */
+  /* Hidden visually, but still there for screen readers. display: none would remove it for them
+     too. */
   .table thead {
     display: block;
     position: absolute;
@@ -503,11 +444,7 @@ a:focus-visible,
     clip-path: inset(50%);
   }
 
-  /*
-    Each row is a small grid with two columns. The right one is as wide as the number in it, and the
-    left one gets the rest.
-    WHY minmax(0, 1fr) and not 1fr: 1fr never gets narrower than its longest word.
-  */
+  /* minmax(0, 1fr), because 1fr never gets narrower than its longest word. */
   .table tbody tr {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -517,10 +454,6 @@ a:focus-visible,
     border-top: 1px solid var(--color-border);
   }
 
-  /*
-    A drawing of the block, line by line. Each cell says below which name in the drawing it takes, so
-    the order on the screen can differ from the order in the HTML.
-  */
   .customers tbody tr {
     grid-template-areas:
       'main number'
@@ -561,7 +494,6 @@ a:focus-visible,
     white-space: normal;
   }
 
-  /* The block has its own space and line, and every text may break if it is too long. */
   .table tbody th,
   .table tbody td {
     min-width: 0;

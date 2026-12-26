@@ -21,13 +21,6 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-/**
- * Checks which origins may call the API from a browser.
- *
- * <p>There is no browser here. We send the same Origin header that a browser would add by itself, and
- * look at the headers of the answer. {@code @WebMvcTest} also loads CorsConfig, because it includes
- * every WebMvcConfigurer.
- */
 @WebMvcTest(CustomerController.class)
 class CorsConfigTest {
 
@@ -60,8 +53,7 @@ class CorsConfigTest {
                 .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, REACT_APP));
     }
 
-    // WHY this matters: the browser hides every answer that lacks the header, errors included.
-    // React would then only see "Failed to fetch", and could not show our error messages.
+    // Without the header, the browser hides the answer, and the React app could not show the error.
     @Test
     void errorsForTheReactAppHaveTheCorsHeaderToo() throws Exception {
         mockMvc.perform(post("/api/customers")

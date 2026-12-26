@@ -1,27 +1,25 @@
-# Files Git should not track. Reasons: they can be rebuilt, they are personal, or they are secret.
-
-# Build output. Maven recreates target/ on every build (like __pycache__ or build/ in Python).
+# Maven build output
 target/
 
-# Frontend: downloaded packages and built files. Both can be recreated from source.
+# Frontend packages and build output
 node_modules/
 dist/
 
-# Secrets such as passwords. Once pushed, a secret stays in the history, so never commit it.
-# .env.example is kept: it lists the setting names with fake values to help others set up.
+# Secrets. A pushed secret stays in the Git history, so never commit one.
+# .env.example only holds placeholders.
 .env
 .env.*
 !.env.example
 
-# Local database files. This is data from your own machine, not source code.
+# Local database files
 *.db
 *.mv.db
 *.trace.db
 
-# Logs. They change on every run and may contain private details.
+# Logs can contain private details.
 *.log
 
-# Editor and tool settings. These are personal to each developer.
+# Editor and tool settings
 .idea/
 *.iml
 .vscode/

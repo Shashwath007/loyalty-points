@@ -15,15 +15,10 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * Checks the generated documentation. WHY we test it: nobody notices wrong documentation until it
- * misleads somebody. If an endpoint is added or changes its status, the first test reminds us.
+ * Compares the generated documentation with the expected endpoints and status codes.
  *
- * <p>{@code @SpringBootTest} starts the whole app, because springdoc needs to see all controllers.
- * {@code @AutoConfigureMockMvc} adds MockMvc, so that we can send requests without a real server.
- *
- * <p>WHY a database name of its own: this test starts a second copy of the app, next to the one that
- * other tests use. With the same name, both would share one database, and this copy would drop and
- * create the tables that the other one is using.
+ * <p>It has its own database name, because this second application context would otherwise drop the
+ * tables that other tests are using.
  */
 @SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:openapi-docs-test")
 @AutoConfigureMockMvc
@@ -32,7 +27,6 @@ class OpenApiDocsTest {
     @Autowired
     private MockMvc mockMvc;
 
-    // Jackson's main class. readTree is like json.loads in Python.
     @Autowired
     private ObjectMapper objectMapper;
 
@@ -42,8 +36,8 @@ class OpenApiDocsTest {
 
         assertThat(docs.at("/info/title").asText()).isEqualTo("Loyalty Points API");
 
-        // Every status except "default", which the next test checks. We compare the complete maps.
-        // WHY: a missing operation, an unexpected one, or an extra status would all be noticed.
+        // Compare the complete maps, so that a missing, unexpected or changed operation is noticed.
+        // The next test checks "default".
         Map<String, String> successStatuses = new TreeMap<>();
         operations(docs).forEach((name, operation) -> {
             StringBuilder statuses = new StringBuilder();
@@ -71,10 +65,9 @@ class OpenApiDocsTest {
         JsonNode docs = readDocs();
         Map<String, JsonNode> operations = operations(docs);
 
-        // WHY this line: with no operations at all, the check below would pass without checking
-        // anything.
+        // The check below would also pass for an empty map.
         assertThat(operations).hasSize(8);
-        // at(...) follows a path into the JSON. In this notation, ~1 stands for a slash.
+        // In a JSON pointer, ~1 stands for a slash.
         assertThat(operations).allSatisfy((name, operation) -> assertThat(operation
                 .at("/responses/default/content/application~1json/schema/$ref").asText())
                 .isEqualTo("#/components/schemas/ApiError"));
@@ -99,8 +92,7 @@ class OpenApiDocsTest {
         return objectMapper.readTree(json);
     }
 
-    // The JSON is nested: a path contains methods, and each method is one operation. This makes a
-    // flat map, with keys such as "GET /api/health".
+    // Flattens the paths into keys such as "GET /api/health".
     private Map<String, JsonNode> operations(JsonNode docs) {
         Map<String, JsonNode> operations = new TreeMap<>();
         docs.get("paths").fields().forEachRemaining(path ->

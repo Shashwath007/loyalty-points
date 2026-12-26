@@ -1,24 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!--
-  pom.xml is the one file that tells Maven what this project is and what it needs.
-  If you know Python: think of it as pyproject.toml. Maven itself plays the part of
-  pip (downloads libraries) plus a build tool (compiles, tests and packages).
-  POM stands for "Project Object Model".
--->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
 
-    <!-- The version of the pom.xml format itself, not of our project. For Maven 3 it is always 4.0.0. -->
     <modelVersion>4.0.0</modelVersion>
 
-    <!--
-      WHY a parent: our pom inherits settings from it, a bit like a Python class inheriting
-      from a base class. Spring Boot's parent brings a long list of library versions that are
-      tested to work together, plus sensible build defaults.
-      WHY relativePath is empty: by default Maven looks for the parent in the folder above
-      this one. Empty means "do not look on disk, get it from the Maven repository".
-    -->
+    <!-- An empty relativePath makes Maven take the parent from the repository and not from
+         disk. -->
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
@@ -26,107 +14,58 @@
         <relativePath/>
     </parent>
 
-    <!--
-      WHY these: together they are the unique name of our project, just as a package name and
-      version identify something on PyPI.
-      groupId    = who owns it (a reversed domain style name)
-      artifactId = what it is called
-      version    = SNAPSHOT means "still being developed, not a final release"
-      packaging  = what the build produces. A jar is a zip of compiled Java, similar to a wheel.
-    -->
     <groupId>com.shashwath</groupId>
     <artifactId>loyalty-points</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <packaging>jar</packaging>
 
-    <!-- WHY: a readable name and summary for people and tools. They do not change the build. -->
     <name>Loyalty Points</name>
     <description>A loyalty points service built with Spring Boot</description>
 
-    <!--
-      WHY properties: named values used by the build, like constants at the top of a Python file.
-      The Spring Boot parent reads java.version and tells the compiler to target Java 21.
-    -->
     <properties>
         <java.version>21</java.version>
-        <!-- 2.x is for Spring Boot 3. Do not use 3.x, because that is for Spring Boot 4. -->
+        <!-- springdoc 2.x is for Spring Boot 3, and 3.x is for Spring Boot 4. -->
         <springdoc.version>2.10.3</springdoc.version>
     </properties>
 
-    <!--
-      WHY dependencies: the libraries we use, like the lines in requirements.txt.
-      Almost none of them has a version number, on purpose. The parent picks the versions, so
-      every Spring library stays on a matching one.
-      A "starter" is a bundle: one entry pulls in a whole set of related libraries.
-    -->
     <dependencies>
 
-        <!-- WHY: everything needed for a REST API: Spring MVC, JSON support and a built in Tomcat web server. -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
 
-        <!--
-          WHY: checks incoming data using annotations such as @NotBlank and @Email, much like
-          Pydantic does in FastAPI. The web starter does not include this, so without it those
-          annotations would do nothing.
-        -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-validation</artifactId>
         </dependency>
 
-        <!--
-          WHY: lets us work with database rows as Java objects, like SQLAlchemy or the Django ORM.
-          JPA is the standard set of rules, Hibernate is the library that does the work, and
-          Spring Data writes the common queries for us. This starter brings in all three.
-        -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-jpa</artifactId>
         </dependency>
 
-        <!--
-          WHY: creates the API documentation and the Swagger page, which FastAPI has built in.
-          WHY this one needs a version number: springdoc is not a Spring project, so the Spring
-          Boot parent does not manage it. The number itself is in the properties above.
-        -->
+        <!-- Not managed by the Spring Boot parent, so it needs a version. -->
         <dependency>
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
             <version>${springdoc.version}</version>
         </dependency>
 
-        <!--
-          WHY: H2 is a small database that runs inside our app, so there is nothing to install.
-          WHY runtime scope: our code never uses H2 classes directly, it only talks to JPA. H2 is
-          needed when the app runs, not when it is compiled. With this scope, the compiler stops
-          us from using H2 classes by accident, which makes moving to MySQL later easier.
-        -->
+        <!-- Runtime scope, so that the code cannot depend on H2 classes. -->
         <dependency>
             <groupId>com.h2database</groupId>
             <artifactId>h2</artifactId>
             <scope>runtime</scope>
         </dependency>
 
-        <!--
-          WHY: the driver, which lets Java talk to a MySQL server, like the mysqlclient package in
-          Python. It is only used when the "mysql" profile is on.
-          WHY runtime scope: as with H2, our own code never uses it directly.
-          The Spring Boot parent manages its version, so there is no number here.
-        -->
+        <!-- Only used with the "mysql" profile. -->
         <dependency>
             <groupId>com.mysql</groupId>
             <artifactId>mysql-connector-j</artifactId>
             <scope>runtime</scope>
         </dependency>
 
-        <!--
-          WHY: testing tools such as JUnit (similar to pytest), Mockito (similar to unittest.mock)
-          and AssertJ. Scope "test" means they are available only to tests and never ship with
-          the app, like a dev dependency in Python.
-        -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
@@ -135,15 +74,6 @@
 
     </dependencies>
 
-    <!--
-      WHY a build section: plugins add extra work to the Maven build.
-      A normal jar holds only our own compiled code, so it cannot run by itself.
-      spring-boot-maven-plugin packs our code, all the libraries and the Tomcat web server
-      into one runnable jar. Then "java -jar" is enough to start the app, with nothing else
-      to install. In Python terms: like shipping your code, its site-packages and uvicorn
-      together in a single file.
-      There is no version number here because the parent manages it.
-    -->
     <build>
         <plugins>
             <plugin>

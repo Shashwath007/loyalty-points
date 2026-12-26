@@ -6,10 +6,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.shashwath.loyalty.exception.InsufficientPointsException;
 import org.junit.jupiter.api.Test;
 
-/**
- * Checks the rules inside Customer. There is no Spring, no database and no fake here, because an
- * entity is a normal class that we can create with new.
- */
 class CustomerTest {
 
     @Test
@@ -35,10 +31,8 @@ class CustomerTest {
         assertThat(customer.getPointsBalance()).isEqualTo(100);
     }
 
-    // A long has a largest possible value. In Python, whole numbers can grow without limit.
-    // After redeeming everything, there is room in the balance for one more point, but not in the
-    // lifetime points. WHY this case: only the second of the two additions fails, so it shows
-    // that the first number is not changed on its own.
+    // After redeeming everything, the balance has room for one more point, but the lifetime points
+    // do not. So only the second addition fails, and the first must not be kept.
     @Test
     void addPointsChangesNothingWhenTheLifetimePointsWouldOverflow() {
         Customer customer = new Customer("Asha Rao", "asha@example.com");
@@ -77,7 +71,7 @@ class CustomerTest {
 
         assertThat(customer.getPointsBalance()).isEqualTo(200);
         assertThat(customer.getLifetimePoints()).isEqualTo(1000);
-        // 200 points alone would only be SILVER. The tier looks at what was earned.
+        // With 200 points left, the balance alone would only be SILVER.
         assertThat(customer.getTier()).isEqualTo(Tier.GOLD);
     }
 
@@ -93,8 +87,6 @@ class CustomerTest {
         assertThat(customer.getPointsBalance()).isZero();
     }
 
-    // 101 is only one point too many. WHY so close: a mistake such as > instead of >= shows up
-    // exactly at the limit.
     @Test
     void redeemPointsRejectsMoreThanTheBalance() {
         Customer customer = new Customer("Asha Rao", "asha@example.com");

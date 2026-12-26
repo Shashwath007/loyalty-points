@@ -21,12 +21,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * The web endpoints for a customer's points.
- *
- * <p>The path placeholder is in {@code @RequestMapping}, so every method here gets a customerId.
- * WHY this path: points always belong to one customer, and the address shows that.
- */
 @Tag(name = "Points", description = "Earn and redeem points, and see the balance and history")
 @RestController
 @RequestMapping("/api/customers/{customerId}/points")
@@ -44,16 +38,8 @@ public class PointsController {
         return pointsService.getBalance(customerId);
     }
 
-    // @RequestParam reads a value from the part of the address after the question mark, such as
-    // ?page=1&size=20. It is like page: int = Query(0, ge=0) in FastAPI. The default is written
-    // as text, because everything in an address is text. Spring converts it to an int.
-    //
-    // @Min and @Max are checked before this method runs, and a wrong value gives a 400.
-    // WHY there is a maximum size: without one, a single request could ask for a million entries,
-    // and that would slow down the database and the app for everybody else.
-    // WHY there is a maximum page: to reach a page, the database skips page x size entries, and
-    // Spring cannot skip more than 2,147,483,647. A larger number would fail with a 500, although
-    // the mistake is in the request. With these two limits, we never skip more than 100 million.
+    // The size limit keeps a single request from loading the whole ledger. The page limit keeps the
+    // offset (page x size) within the int range of Spring Data. A larger offset would end in a 500.
     @Operation(summary = "List the points history, newest first, one page at a time")
     @GetMapping("/transactions")
     public PageResponse<TransactionResponse> getTransactions(
@@ -63,11 +49,8 @@ public class PointsController {
         return pointsService.getTransactions(customerId, page, size);
     }
 
-    // @ResponseStatus sets the status for a successful answer, like status_code=201 in FastAPI.
-    // WHY 201: every call creates a new ledger entry.
-    // WHY no ResponseEntity and Location header, as for a new customer: a single ledger entry has
-    // no address of its own that we could point to.
-    // springdoc also reads @ResponseStatus, so the documentation says 201 without any help.
+    // Creates a ledger entry, so the status is 201. There is no Location header, because a single
+    // entry has no address of its own.
     @Operation(summary = "Add points to a customer")
     @PostMapping("/earn")
     @ResponseStatus(HttpStatus.CREATED)
@@ -76,7 +59,7 @@ public class PointsController {
         return pointsService.earn(customerId, request);
     }
 
-    // WHY 201 here too: redeeming takes points away, but it also creates a new ledger entry.
+    // Also a 201, because redeeming creates a ledger entry too.
     @Operation(summary = "Spend points of a customer")
     @PostMapping("/redeem")
     @ResponseStatus(HttpStatus.CREATED)

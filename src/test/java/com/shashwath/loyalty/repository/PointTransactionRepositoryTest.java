@@ -16,7 +16,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 
-/** Checks that ledger entries are stored correctly, using a real H2 database in memory. */
 @DataJpaTest
 class PointTransactionRepositoryTest {
 
@@ -28,7 +27,6 @@ class PointTransactionRepositoryTest {
 
     private Customer customer;
 
-    // Every entry needs a customer that is already saved, because of the foreign key.
     @BeforeEach
     void saveCustomer() {
         customer = entityManager.persistAndFlush(new Customer("Asha Rao", "asha@example.com"));
@@ -39,7 +37,7 @@ class PointTransactionRepositoryTest {
         PointTransaction saved = pointTransactionRepository.save(
                 new PointTransaction(customer, TransactionType.EARN, 120, "Order 1001"));
 
-        // Forget the objects in memory, so that the read really comes from the database.
+        // Clear the persistence context, so that the read really comes from the database.
         entityManager.flush();
         entityManager.clear();
 
@@ -59,8 +57,7 @@ class PointTransactionRepositoryTest {
         PointTransaction zeroPoints =
                 new PointTransaction(customer, TransactionType.EARN, 0, "Nothing");
 
-        // We also check the name of the constraint. WHY: a different broken rule would throw the
-        // same kind of exception, and the test would then pass for the wrong reason.
+        // Check the name of the constraint, because other broken rules throw the same exception.
         assertThatThrownBy(() -> pointTransactionRepository.saveAndFlush(zeroPoints))
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("CK_POINT_TRANSACTIONS_POINTS");
@@ -69,7 +66,7 @@ class PointTransactionRepositoryTest {
     @Test
     void findByCustomerIdReturnsOnlyTheEntriesOfThatCustomerInPages() {
         Customer ravi = entityManager.persistAndFlush(new Customer("Ravi Kumar", "ravi@example.com"));
-        // Ravi's entry is in the middle. WHY: it would show up on a page if the filter were missing.
+        // Ravi's entry is in the middle, so it would show up if the filter were missing.
         saveEntry(customer, "Order 1");
         saveEntry(customer, "Order 2");
         saveEntry(ravi, "Ravi order");

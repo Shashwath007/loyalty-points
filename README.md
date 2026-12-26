@@ -50,9 +50,9 @@ Database      H2 or MySQL
 - **Calculated tier:** the tier is not stored. It is calculated from the lifetime points, so the two can never disagree.
 - **One error format:** one class turns every error into the same JSON, with a message and a list of wrong fields. The React page can show any error in the same way.
 
-## Proof under concurrent requests
+## Behaviour under concurrent requests
 
-The test [`PointsConcurrencyTest`](src/test/java/com/shashwath/loyalty/service/PointsConcurrencyTest.java) lets 20 threads redeem or earn at the same moment. To show that the lock matters, I removed it for one run:
+The test [`PointsConcurrencyTest`](src/test/java/com/shashwath/loyalty/service/PointsConcurrencyTest.java) lets 20 threads redeem or earn at the same moment. The table compares this with one run without the row lock:
 
 | Test | What was checked | With the lock | Without the lock |
 | --- | --- | --- | --- |
@@ -262,6 +262,6 @@ The Java packages are in `src/main/java/com/shashwath/loyalty`.
 - **No automatic frontend tests:** the page was checked in a browser with temporary scripts, which are not part of this repository.
 - **Customer list without paging:** it always loads all customers.
 
-## How it was built
+## Development
 
-I built this project step by step with Claude Code, an AI coding assistant. Each step has a Git tag, from `step-01` on, and a note in [LEARNING_LOG.md](LEARNING_LOG.md) about what was built, why, and how it was checked.
+Built with Claude Code as an AI coding assistant. Every change was tested before it was committed.

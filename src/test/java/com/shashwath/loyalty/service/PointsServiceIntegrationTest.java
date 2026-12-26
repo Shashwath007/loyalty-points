@@ -19,15 +19,10 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
 
 /**
- * Checks that the balance and the ledger stay in step, with the real service and a real H2 database.
+ * Checks with a real database that the balance and the ledger agree, also after a rollback.
  *
- * <p>An integration test checks that several real parts work together. The other service tests use
- * fakes, and a fake cannot show whether a transaction is really saved or undone.
- *
- * <p>WHY there is no {@code @Transactional} on this class: it would put the whole test inside one
- * big transaction. The service would join that one, so nothing would really be saved or undone
- * while the test is looking. Without it, every service call has its own transaction, just like in
- * the running app. The price is that we have to clean up ourselves.
+ * <p>Not {@code @Transactional}: the service would join the transaction of the test, and nothing
+ * would be committed or rolled back while the test is looking.
  */
 @SpringBootTest
 class PointsServiceIntegrationTest {
@@ -48,9 +43,7 @@ class PointsServiceIntegrationTest {
         customerId = customerRepository.save(new Customer("Asha Rao", "asha@example.com")).getId();
     }
 
-    // @AfterEach runs after every test, even a failed one, like tearDown in unittest.
-    // WHY the ledger entries go first: they point to the customer, and the foreign key does not
-    // allow us to delete a customer that still has entries.
+    // The ledger entries go first because of the foreign key.
     @AfterEach
     void deleteTestData() {
         pointTransactionRepository.deleteAll();
@@ -71,9 +64,8 @@ class PointsServiceIntegrationTest {
     void ifTheLedgerEntryCannotBeSavedTheBalanceDoesNotChange() {
         pointsService.earn(customerId, new PointsRequest(100L, "Order 1001"));
 
-        // A missing description is normally stopped by @Valid in the controller. By calling the
-        // service directly we get past that check, so saving the entry fails. At that point the
-        // points have already been added to the customer object in memory.
+        // Skips the validation of the controller, so saving the entry fails after the points have
+        // been added in memory.
         assertThatThrownBy(() -> pointsService.earn(customerId, new PointsRequest(50L, null)))
                 .isInstanceOf(DataIntegrityViolationException.class);
 
@@ -118,15 +110,11 @@ class PointsServiceIntegrationTest {
         assertThat(found.getTier()).isEqualTo(Tier.GOLD);
     }
 
-    // Each call reads from the database again, because there is no transaction around the test.
     private long savedBalance() {
         return customerRepository.findById(customerId).orElseThrow().getPointsBalance();
     }
 
-    // Works out the balance from the ledger alone. Every entry stores a positive number, so EARN
-    // counts as plus and REDEEM as minus. In Python this would be:
-    //   sum(e.points if e.type == "EARN" else -e.points for e in entries)
-    // "condition ? a : b" is Java for "a if condition else b".
+    // The balance calculated from the ledger alone.
     private long ledgerTotal() {
         return pointTransactionRepository.findAll().stream()
                 .mapToLong((PointTransaction entry) -> entry.getType() == TransactionType.EARN
