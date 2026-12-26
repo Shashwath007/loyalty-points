@@ -328,3 +328,24 @@ I temporarily replaced `findByIdForUpdate` with the normal `findById` and ran th
 
 - `.\mvnw.cmd clean verify` ran 81 tests with no failures and ended in BUILD SUCCESS.
 - Real calls with `curl.exe`: the Swagger page opened, the JSON listed all 8 endpoints with the right status, and an invalid customer still gave our normal 400.
+- In a real browser, I tried the Swagger page: creating a customer and earning 120 points returned 201, and redeeming 500 was refused with a 409.
+
+## Step 14: CORS for the frontend
+
+**What was built**
+
+- `CorsConfig`: pages from `http://localhost:5173` (the future React app) may call `/api/**` from a browser, with GET and POST only.
+- The setting `app.cors.allowed-origins` in `application.properties`.
+- Four new tests.
+
+**Why**
+
+- React and the API run on different ports, so for a browser they are different origins. Without CORS, the browser would not let React read the answers.
+- We name the allowed origin instead of using `*`, so that other websites cannot use the API through a visitor's browser.
+- The address is a setting, because the real website will have a different one.
+- CORS is a rule that browsers follow, not a login. `curl` is not stopped by it.
+
+**How it was checked**
+
+- `.\mvnw.cmd clean verify` ran 85 tests with no failures and ended in BUILD SUCCESS.
+- Real calls with `curl.exe`: the preflight, a valid POST and an invalid POST from the React origin all had the CORS header. An unknown origin got a 403. A call without an origin and the Swagger page still worked.
