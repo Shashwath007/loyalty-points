@@ -440,3 +440,27 @@ I temporarily replaced `findByIdForUpdate` with the normal `findById` and ran th
 - In Microsoft Edge: the empty list, three customers with different tiers, and a name with `<b>` in it, which appeared as plain text. The browser console showed no errors.
 - At 375 pixels wide, only the table area scrolled sideways, not the page.
 - With the backend stopped, the page showed the error. After a restart, "Try again" updated the header and the list.
+
+## Step 18: Customer detail page
+
+**What was built**
+
+- A page for one customer with the balance, tier, lifetime points, email and the date they joined.
+- The names in the list are links to this page.
+- Two custom hooks: `useHashRoute` reads the current page from the address, and `useApiData` holds the loading code that both pages share.
+
+**Why**
+
+- The page is part of the address, for example `#/customers/1`. So the Back button, reloading and sharing a link all work.
+- Two pages do not need a router library. A few lines are enough.
+- When somebody clicks quickly, an old answer can arrive last. `useApiData` cancels old requests, so the page never shows the wrong customer.
+- "Try again" only appears when it can help. For a 400 or 404, the same question gives the same answer.
+- After a move to another page, the keyboard focus goes to the new heading. Without this, a screen reader user would not notice the change.
+
+**How it was checked**
+
+- `npm run lint` gave no warnings and `npm run build` succeeded.
+- In Microsoft Edge: opening a customer, Back, Forward, reload, an unknown id, an id that is not a number and an unknown address.
+- A name of 100 letters did not make the page scroll sideways at 375 pixels wide.
+- With a late answer for customer 1, the page showed customer 2 and stayed there.
+- With the backend stopped, the page showed the error. After a restart, "Try again" updated the header and the page.

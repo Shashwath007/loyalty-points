@@ -97,3 +97,11 @@ export function getHealth(signal) {
 export function getCustomers(signal) {
   return request('/api/customers', { signal })
 }
+
+// Returns one customer.
+// WHY encodeURIComponent: the id comes from the address bar, where anybody can type anything. A
+// character such as "/" or "?" would otherwise change which address we call. It works like
+// urllib.parse.quote(id, safe="") in Python.
+export function getCustomer(id, signal) {
+  return request(`/api/customers/${encodeURIComponent(id)}`, { signal })
+}

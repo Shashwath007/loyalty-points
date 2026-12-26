@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { getHealth } from './api.js'
+import CustomerDetail from './components/CustomerDetail.jsx'
 import CustomerList from './components/CustomerList.jsx'
+import { useHashRoute } from './useHashRoute.js'
 
 // The text for each state of the connection, like a dict in Python.
 const STATUS_TEXT = {
@@ -8,6 +10,10 @@ const STATUS_TEXT = {
   connected: 'API connected',
   unreachable: 'API not reachable',
 }
+
+// Matches "/customers/1" and remembers the part after the last slash, like re.compile in Python.
+// WHY not only digits: for "/customers/abc", the backend can explain what is wrong with it.
+const CUSTOMER_ROUTE = /^\/customers\/([^/]+)$/
 
 // A component is a function that returns what should be on the page. Its name starts with a capital
 // letter, and it is used like an HTML tag: <App />.
@@ -21,24 +27,33 @@ export default function App() {
   // setStatus, React runs App again and updates the page.
   const [status, setStatus] = useState('checking')
 
+  // Which page the address asks for, such as "/" or "/customers/1".
+  const route = useHashRoute()
+
   // Counts how often the user pressed "Try again".
-  // WHY this lives here and not in CustomerList: the header and the list both have to start again,
-  // so that they always agree. The list cannot reach the header, because data only flows down, from
-  // a parent to its children. So the state belongs in the closest parent of both, which is App.
+  // WHY this lives here and not in the pages: the header and the page both have to start again, so
+  // that they always agree. A page cannot reach the header, because data only flows down, from a
+  // parent to its children. So the state belongs in the closest parent of both, which is App.
   // React calls this "lifting state up".
   const [attempt, setAttempt] = useState(0)
 
-  // App gives this function to the list, and the button calls it.
+  // App gives this function to the page, and the button calls it.
   function retry() {
     setStatus('checking')
     // The new value depends on the old one, so we give React a small function, like a lambda.
     setAttempt((previous) => previous + 1)
   }
 
+  // A name for what is on the screen right now. It changes when the user moves to another page and
+  // when they press "Try again".
+  const view = `${route} ${attempt}`
+
   // An effect is work that reaches outside the component, such as a network request.
   // WHY it is not directly in the function: App runs again after every change of state, so the
-  // request would be sent again and again. The list [attempt] at the end means "when the component
-  // appears, and again each time attempt changes".
+  // request would be sent again and again. The list [view] at the end means "when the component
+  // appears, and again each time view changes".
+  // WHY also after moving to another page: that page loads its own data. If the backend has stopped
+  // in the meantime, the header must say so too.
   useEffect(() => {
     // An AbortController can cancel a request.
     const controller = new AbortController()
@@ -57,7 +72,37 @@ export default function App() {
     // effect runs again.
     // WHY we cancel: nobody needs the answer any more, and an old answer must not change the page.
     return () => controller.abort()
-  }, [attempt])
+  }, [view])
+
+  // A ref is a small box that keeps a value, like state. But changing it does not run App again,
+  // because nothing on the page depends on it.
+  const firstView = useRef(view)
+  const hasMoved = useRef(false)
+
+  // Each page passes this function to its heading as "ref". React then calls it with the real HTML
+  // element as soon as the heading is on the page, and with null when it goes away.
+  const handleHeading = useCallback(
+    (heading) => {
+      if (heading === null) {
+        return
+      }
+      // The title of the browser tab. It also appears in the history and in bookmarks.
+      document.title = `${heading.textContent} - Loyalty Points`
+
+      if (view !== firstView.current) {
+        hasMoved.current = true
+      }
+      // WHY we move the focus: when a normal website opens a new page, a screen reader starts to read
+      // it. Here only a part of the page is replaced, and nobody would tell a blind user about it.
+      // WHY not on the very first load: the browser already announces the page then.
+      // WHY only if nothing else has the focus (then it is on body): if the user has already moved
+      // on with the Tab key while the page was loading, we must not pull them back.
+      if (hasMoved.current && document.activeElement === document.body) {
+        heading.focus()
+      }
+    },
+    [view],
+  )
 
   return (
     <>
@@ -71,11 +116,35 @@ export default function App() {
 
       <main className="main">
         {/*
-          A component with a new key is a new component for React. So after "Try again", the old list
-          goes away and a fresh one appears, which starts with "Loading customers..." and loads again.
+          A component with a new key is a new component for React. So after "Try again" or a move to
+          another page, the old page goes away and a fresh one appears, which loads its own data.
         */}
-        <CustomerList key={attempt} onRetry={retry} />
+        <Page key={view} route={route} onHeading={handleHeading} onRetry={retry} />
       </main>
+    </>
+  )
+}
+
+// Chooses the page that belongs to the address, like the list of URL patterns in Django.
+function Page({ route, onHeading, onRetry }) {
+  if (route === '/') {
+    return <CustomerList onHeading={onHeading} onRetry={onRetry} />
+  }
+
+  // match is null if the address does not fit. Otherwise match[1] is the part in the brackets.
+  const match = route.match(CUSTOMER_ROUTE)
+  if (match) {
+    return <CustomerDetail id={match[1]} onHeading={onHeading} onRetry={onRetry} />
+  }
+
+  return (
+    <>
+      <h2 ref={onHeading} tabIndex={-1} className="page-heading">
+        Page not found.
+      </h2>
+      <p className="message">
+        <a href="#/">Back to all customers</a>
+      </p>
     </>
   )
 }
