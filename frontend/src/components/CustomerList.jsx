@@ -1,9 +1,10 @@
-import { getCustomers, SWAGGER_URL } from '../api.js'
+import { getCustomers } from '../api.js'
 import { formatDate, formatNumber } from '../format.js'
 import { useApiData } from '../useApiData.js'
+import NewCustomerForm from './NewCustomerForm.jsx'
 import TierBadge from './TierBadge.jsx'
 
-// The start page: a heading and the list of all customers.
+// The start page: a heading, the form to add a customer and the list of all customers.
 //
 // Props are the values that a parent gives to a component, like the arguments of a function in
 // Python. App writes <CustomerList onRetry={retry} ... />, and React calls CustomerList with one
@@ -16,6 +17,7 @@ export default function CustomerList({ onHeading, onRetry }) {
       <h2 ref={onHeading} tabIndex={-1} className="page-heading">
         Customers
       </h2>
+      <NewCustomerForm />
       <CustomerTable onRetry={onRetry} />
     </>
   )
@@ -48,14 +50,7 @@ function CustomerTable({ onRetry }) {
   }
 
   if (result.data.length === 0) {
-    return (
-      <div className="message">
-        <p>No customers yet.</p>
-        <p>
-          You can create one on the <a href={SWAGGER_URL}>Swagger page</a>. Then reload this page.
-        </p>
-      </div>
-    )
+    return <p className="message">No customers yet. Add the first one with the form above.</p>
   }
 
   return (

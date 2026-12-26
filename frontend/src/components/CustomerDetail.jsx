@@ -2,6 +2,7 @@ import { useCallback } from 'react'
 import { getCustomer } from '../api.js'
 import { formatDate, formatNumber } from '../format.js'
 import { useApiData } from '../useApiData.js'
+import PointsForm from './PointsForm.jsx'
 import TierBadge from './TierBadge.jsx'
 
 // Trying again only helps if the problem can go away by itself: there was no answer (status null),
@@ -56,7 +57,19 @@ export default function CustomerDetail({ id, onHeading, onRetry }) {
         </div>
       )}
 
-      {result.state === 'loaded' && <CustomerFacts customer={result.data} />}
+      {result.state === 'loaded' && (
+        <>
+          <CustomerFacts customer={result.data} />
+          {/* The old numbers are still here, because loading the new ones failed. */}
+          {result.outdated && (
+            <p className="message message-error" role="alert">
+              These numbers may be out of date, because they could not be loaded again. Please reload
+              the page.
+            </p>
+          )}
+          <PointsForm customer={result.data} onChanged={result.reload} />
+        </>
+      )}
     </>
   )
 }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { getHealth } from './api.js'
+import { getHealth, SWAGGER_URL } from './api.js'
 import CustomerDetail from './components/CustomerDetail.jsx'
 import CustomerList from './components/CustomerList.jsx'
 import { useHashRoute } from './useHashRoute.js'
@@ -121,6 +121,11 @@ export default function App() {
         */}
         <Page key={view} route={route} onHeading={handleHeading} onRetry={retry} />
       </main>
+
+      {/* For developers: the Swagger page of the backend, where every endpoint can be tried out. */}
+      <footer className="footer">
+        <a href={SWAGGER_URL}>API documentation</a>
+      </footer>
     </>
   )
 }

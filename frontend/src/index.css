@@ -7,6 +7,8 @@
   --color-surface: #ffffff;
   --color-text: #1f2937;
   --color-border: #d9dde7;
+  /* The line around an input is darker than other lines. WHY: people must see where to type. */
+  --color-input-border: #6b7280;
   --color-brand: #3730a3;
   --color-brand-dark: #272073;
 
@@ -150,12 +152,19 @@ a {
   background: var(--color-brand-dark);
 }
 
+/* While a form is being sent. */
+.button[aria-disabled='true'] {
+  background: var(--color-neutral-text);
+  cursor: progress;
+}
+
 /*
   The thick line around the part that the keyboard is on.
   WHY: people who move with the Tab key must see where they are. The gap keeps the line visible
   next to a button of the same colour.
 */
 .button:focus-visible,
+.form input:focus-visible,
 a:focus-visible,
 .page-heading:focus-visible,
 .table-area:focus-visible {
@@ -283,10 +292,124 @@ a:focus-visible,
   font-weight: 400;
 }
 
+/* A form in its own box. The space keeps it away from what is above and below. */
+.form {
+  margin: var(--space-large) 0;
+  padding: var(--space-large);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--space-small);
+}
+
+/* On the list page, the heading above already has some space below it. */
+.page-heading + .form {
+  margin-top: 0;
+}
+
+.form h3 {
+  margin: 0 0 var(--space-medium);
+  font-size: 1.1rem;
+}
+
+/* The two choices, Earn and Redeem. Browsers draw a box around a fieldset, which we do not want. */
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-small) var(--space-large);
+  min-width: 0;
+  margin: 0 0 var(--space-medium);
+  padding: 0;
+  border: 0;
+}
+
+.choices legend {
+  margin-bottom: var(--space-small);
+  padding: 0;
+  font-size: 0.9rem;
+}
+
+.choices label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-small);
+  font-weight: 600;
+}
+
+/* Fields next to each other if there is room, and below each other on a phone. */
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  gap: var(--space-medium);
+  margin-bottom: var(--space-medium);
+}
+
+.field label {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-size: 0.9rem;
+}
+
+.field input {
+  /* Browsers give an input a fixed width. This makes it as wide as its column instead. */
+  width: 100%;
+  padding: var(--space-small);
+  border: 1px solid var(--color-input-border);
+  border-radius: var(--space-small);
+  /* Browsers use a small font in inputs. WHY we do not: an iPhone zooms in when a font is small. */
+  font: inherit;
+}
+
+.field input[aria-invalid='true'] {
+  border-color: var(--color-bad-text);
+}
+
+.field-error {
+  margin: 0.25rem 0 0;
+  color: var(--color-bad-text);
+  font-size: 0.9rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* The result of the whole form, above the button. */
+.form-message {
+  margin: 0 0 var(--space-medium);
+  padding: var(--space-small) var(--space-medium);
+  border: 1px solid currentColor;
+  border-radius: var(--space-small);
+  overflow-wrap: anywhere;
+}
+
+.form-message-error {
+  color: var(--color-bad-text);
+  background: var(--color-bad-back);
+}
+
+.form-message-success {
+  color: var(--color-good-text);
+  background: var(--color-good-back);
+}
+
+.facts + .message {
+  margin-top: var(--space-medium);
+}
+
+.footer {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 0 var(--space-large) var(--space-large);
+  font-size: 0.9rem;
+}
+
 /* Only for narrow screens such as phones: less empty space at the sides. */
 @media (max-width: 40rem) {
   .header,
-  .main {
+  .main,
+  .form {
     padding: var(--space-medium);
+  }
+
+  .footer {
+    padding: 0 var(--space-medium) var(--space-medium);
   }
 }

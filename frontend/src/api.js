@@ -105,3 +105,30 @@ export function getCustomers(signal) {
 export function getCustomer(id, signal) {
   return request(`/api/customers/${encodeURIComponent(id)}`, { signal })
 }
+
+// Sends data as JSON, like httpx.post(url, json=data) in Python.
+// WHY the header: without it, the backend does not know that the text is JSON, and refuses it.
+// WHY no signal: a POST must not be cancelled, see useApiForm.js.
+function post(path, data) {
+  return request(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    // Turns the object into text, like json.dumps(data).
+    body: JSON.stringify(data),
+  })
+}
+
+// Registers a customer. customer is { name, email }. Returns the new customer with its id.
+export function createCustomer(customer) {
+  return post('/api/customers', customer)
+}
+
+// Adds points. change is { points, description }. Returns { transaction, balance, tier }.
+export function earnPoints(id, change) {
+  return post(`/api/customers/${encodeURIComponent(id)}/points/earn`, change)
+}
+
+// Spends points. It takes and returns the same as earnPoints.
+export function redeemPoints(id, change) {
+  return post(`/api/customers/${encodeURIComponent(id)}/points/redeem`, change)
+}

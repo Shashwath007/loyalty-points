@@ -464,3 +464,28 @@ I temporarily replaced `findByIdForUpdate` with the normal `findById` and ran th
 - A name of 100 letters did not make the page scroll sideways at 375 pixels wide.
 - With a late answer for customer 1, the page showed customer 2 and stayed there.
 - With the backend stopped, the page showed the error. After a restart, "Try again" updated the header and the page.
+
+## Step 19: Forms and error messages
+
+**What was built**
+
+- A form on the detail page to earn or redeem points, and a form on the list page to add a customer.
+- A custom hook, `useApiForm`, that holds what both forms share: sending, errors and the success message.
+- `useApiData` can now load again while the old data stays on the page.
+
+**Why**
+
+- The rules, such as "greater than 0", are only in the backend. The forms show its messages next to the right field. Rules in two places would differ one day.
+- A second click is ignored while the first request is running. Otherwise the points would be added or redeemed twice.
+- A POST is never cancelled, because the backend may already have saved it.
+- If no answer arrives, the form says that it is not clear whether the change was saved. Trying again without checking could add the points twice.
+- After a success and after a 409, the page loads the customer again, because somebody else may have changed the points.
+
+**How it was checked**
+
+- `npm run lint` gave no warnings and `npm run build` succeeded.
+- In Microsoft Edge, by typing and clicking: adding a customer, earning, redeeming, a new tier, and every error message next to its field.
+- Two quick clicks sent exactly one request.
+- After points were redeemed somewhere else, a refused request corrected the balance on the page.
+- At 375 pixels wide, neither page scrolled sideways, even with error messages.
+- With the backend stopped, the form explained the problem and kept the typed values.
