@@ -111,6 +111,18 @@
         </dependency>
 
         <!--
+          WHY: the driver, which lets Java talk to a MySQL server, like the mysqlclient package in
+          Python. It is only used when the "mysql" profile is on.
+          WHY runtime scope: as with H2, our own code never uses it directly.
+          The Spring Boot parent manages its version, so there is no number here.
+        -->
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
+        <!--
           WHY: testing tools such as JUnit (similar to pytest), Mockito (similar to unittest.mock)
           and AssertJ. Scope "test" means they are available only to tests and never ship with
           the app, like a dev dependency in Python.
