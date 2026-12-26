@@ -418,3 +418,25 @@ I temporarily replaced `findByIdForUpdate` with the normal `findById` and ran th
 - `npm run lint` gave no warnings, `npm run build` succeeded and `npm audit` found 0 vulnerabilities.
 - Microsoft Edge showed "API connected" while the backend was running. This also proves that CORS works in a real browser.
 - After the backend was stopped, the page showed "API not reachable" and the hint.
+
+## Step 17: Customer list
+
+**What was built**
+
+- A table of all customers with name, email, tier, balance and the date they joined.
+- Clear messages while the list is loading, when it is empty and when something goes wrong, with a "Try again" button for errors.
+- One shared helper in `api.js` that sends every request and turns every problem into the same kind of error.
+
+**Why**
+
+- The number of the current attempt lives in `App`, the parent of the header and the list. "Try again" changes it, so both ask the backend again and always agree. React calls this "lifting state up".
+- Each table row has the customer id as its key, so React knows which row belongs to which customer.
+- The backend sends times in UTC, and the browser shows them in the user's own time zone and format.
+- React shows user data as plain text, so HTML in a name is never run.
+
+**How it was checked**
+
+- `npm run lint` gave no warnings and `npm run build` succeeded.
+- In Microsoft Edge: the empty list, three customers with different tiers, and a name with `<b>` in it, which appeared as plain text. The browser console showed no errors.
+- At 375 pixels wide, only the table area scrolled sideways, not the page.
+- With the backend stopped, the page showed the error. After a restart, "Try again" updated the header and the list.

@@ -9,27 +9,91 @@
 // a password in such a setting.
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8080'
 
-// Asks the backend whether it is running.
+// The page of the backend where every endpoint can be tried out (Swagger, see step 13).
+export const SWAGGER_URL = `${API_URL}/swagger-ui.html`
+
+// Our own kind of error, like "class ApiRequestError(Exception)" in Python.
+// WHY: a normal Error only has a message. A form also needs to know which field was wrong, so we
+// keep the useful parts of the error JSON that our backend sends.
+export class ApiRequestError extends Error {
+  constructor(message, status = null, fieldErrors = []) {
+    // super(...) calls the constructor of Error, like super().__init__(message) in Python.
+    super(message)
+    this.name = 'ApiRequestError'
+    // For example 404 or 409. It is null if there was no answer at all.
+    this.status = status
+    // A list such as [{ field: 'email', message: 'must not be blank' }].
+    this.fieldErrors = fieldErrors
+  }
+}
+
+// Sends one request and returns the JSON of the answer. Every call in this file uses it.
+// WHY one helper: all calls then handle errors in the same way, and we cannot forget it in one.
+// There is no "export" in front, so other files cannot use it, like a _private function in Python.
 //
 // fetch is built into the browser and sends an HTTP request, like httpx.get(...) in Python.
 // It does not return the answer itself but a Promise, which means "the answer will come later".
 // "await" waits for it, and the page stays usable in the meantime. async and await work almost as
 // they do in Python.
 //
-// "signal" lets the caller cancel the request. App.jsx explains why we need that.
-export async function getHealth(signal) {
-  // The backticks make a text with values in it, like an f-string in Python.
-  const response = await fetch(`${API_URL}/api/health`, { signal })
-
-  // WHY we check this ourselves: fetch only throws if there is no answer that we may read, for
-  // example because the backend is not running or CORS refuses us. A 404 or a 500 is also an
-  // answer, so for fetch everything went fine. requests and httpx behave the same way, and there
-  // you would call response.raise_for_status().
-  // response.ok is true for every status from 200 to 299.
-  if (!response.ok) {
-    throw new Error(`The API answered with status ${response.status}`)
+// "options" goes straight to fetch. It can hold a "signal", which lets the caller cancel the
+// request. App.jsx explains why we need that.
+async function request(path, options = {}) {
+  let response
+  try {
+    // The backticks make a text with values in it, like an f-string in Python.
+    response = await fetch(`${API_URL}${path}`, options)
+  } catch (error) {
+    // A cancelled request also ends up here. We pass that error on unchanged, so its name is still
+    // "AbortError". WHY: somebody cancelled it on purpose, so it must not look like a problem.
+    if (options.signal?.aborted) {
+      throw error
+    }
+    // Otherwise there was no answer that we may read: the backend is not running, or CORS refuses
+    // us. The browser does not tell us which one, so we name the most likely reason.
+    throw new ApiRequestError(
+      'The API cannot be reached. Please check that the backend is running on port 8080.',
+    )
   }
 
-  // Reading the body takes time too, so this is also a Promise.
-  return response.json()
+  let body = null
+  try {
+    // Reading the body takes time too, so this is also a Promise.
+    body = await response.json()
+  } catch (error) {
+    // Cancelled while we were reading.
+    if (options.signal?.aborted) {
+      throw error
+    }
+    // The answer was not JSON, for example an HTML error page. body stays null.
+  }
+
+  // WHY we check this ourselves: for fetch, a 404 or a 500 is also an answer, so it does not throw.
+  // requests and httpx behave the same way, and there you would call response.raise_for_status().
+  // response.ok is true for every status from 200 to 299.
+  if (!response.ok) {
+    // "body?.message" is safe if body is null. body.message would crash then.
+    if (typeof body?.message === 'string') {
+      throw new ApiRequestError(body.message, response.status, body.fieldErrors ?? [])
+    }
+    throw new ApiRequestError(
+      `Something went wrong. The API answered with status ${response.status}.`,
+      response.status,
+    )
+  }
+  if (body === null) {
+    throw new ApiRequestError('The API sent an answer that we cannot read.', response.status)
+  }
+
+  return body
+}
+
+// Asks the backend whether it is running.
+export function getHealth(signal) {
+  return request('/api/health', { signal })
+}
+
+// Returns a list of all customers.
+export function getCustomers(signal) {
+  return request('/api/customers', { signal })
 }

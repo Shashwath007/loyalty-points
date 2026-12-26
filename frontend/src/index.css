@@ -8,6 +8,7 @@
   --color-text: #1f2937;
   --color-border: #d9dde7;
   --color-brand: #3730a3;
+  --color-brand-dark: #272073;
 
   /* A dark text on a light background of the same colour is easy to read. */
   --color-neutral-text: #374151;
@@ -16,6 +17,13 @@
   --color-good-back: #dcfce7;
   --color-bad-text: #7f1d1d;
   --color-bad-back: #fee2e2;
+
+  --color-silver-text: #374151;
+  --color-silver-back: #e5e7eb;
+  --color-gold-text: #713f12;
+  --color-gold-back: #fef08a;
+  --color-platinum-text: #164e63;
+  --color-platinum-back: #cffafe;
 
   --space-small: 0.5rem;
   --space-medium: 1rem;
@@ -88,10 +96,142 @@ body {
   padding: var(--space-large);
 }
 
-.hint {
+/* A box for one short text: loading, no customers, or an error. */
+.message {
   margin: 0;
   padding: var(--space-medium);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--space-small);
+  /* Break a very long word instead of letting it stick out of the box. */
+  overflow-wrap: anywhere;
+}
+
+.message p {
+  margin: 0 0 var(--space-small);
+}
+
+.message p:last-child {
+  margin-bottom: 0;
+}
+
+.message a {
+  color: var(--color-brand);
+}
+
+.message-error {
+  border-color: var(--color-bad-text);
+}
+
+.button {
+  padding: var(--space-small) var(--space-medium);
+  background: var(--color-brand);
+  color: var(--color-surface);
+  border: 0;
+  border-radius: var(--space-small);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.button:hover {
+  background: var(--color-brand-dark);
+}
+
+/*
+  The thick line around the part that the keyboard is on.
+  WHY: people who move with the Tab key must see where they are. The gap keeps the line visible
+  next to a button of the same colour.
+*/
+.button:focus-visible,
+.message a:focus-visible,
+.table-area:focus-visible {
+  outline: 3px solid var(--color-brand);
+  outline-offset: 3px;
+}
+
+/*
+  WHY overflow-x here: on a phone, the table is wider than the screen. Then only this box scrolls
+  sideways, and the page itself stays where it is.
+*/
+.table-area {
+  overflow-x: auto;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--space-small);
+}
+
+.table {
+  width: 100%;
+  /* One line between two cells instead of two lines with a gap. */
+  border-collapse: collapse;
+}
+
+.table caption {
+  padding: var(--space-medium);
+  font-size: 1.1rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.table th,
+.table td {
+  padding: var(--space-small) var(--space-medium);
+  border-top: 1px solid var(--color-border);
+  text-align: left;
+}
+
+.table thead th {
+  background: var(--color-page);
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.table tbody th {
+  font-weight: 600;
+}
+
+/*
+  Numbers are right-aligned, and all digits have the same width.
+  WHY: the ones, tens and hundreds stand below each other, so amounts are easy to compare.
+*/
+.table .number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.table .date {
+  white-space: nowrap;
+}
+
+.tier {
+  display: inline-block;
+  padding: 0.1rem 0.6rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.tier-silver {
+  color: var(--color-silver-text);
+  background: var(--color-silver-back);
+}
+
+.tier-gold {
+  color: var(--color-gold-text);
+  background: var(--color-gold-back);
+}
+
+.tier-platinum {
+  color: var(--color-platinum-text);
+  background: var(--color-platinum-back);
+}
+
+/* Only for narrow screens such as phones: less empty space at the sides. */
+@media (max-width: 40rem) {
+  .header,
+  .main {
+    padding: var(--space-medium);
+  }
 }
