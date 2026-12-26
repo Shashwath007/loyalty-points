@@ -7,6 +7,12 @@
 // table uses them many times.
 const numberFormat = new Intl.NumberFormat(undefined)
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
+const dateTimeFormat = new Intl.DateTimeFormat(undefined, {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+})
+// "exceptZero" also writes the plus sign, which people usually leave out.
+const signedFormat = new Intl.NumberFormat(undefined, { signDisplay: 'exceptZero' })
 
 // 5500 becomes "5,500".
 export function formatNumber(value) {
@@ -19,4 +25,15 @@ export function formatNumber(value) {
 // in India. The backend does not know where the user is, so the browser is the right place for this.
 export function formatDate(isoText) {
   return dateFormat.format(new Date(isoText))
+}
+
+// The same with the time, for example "27 Dec 2026, 2:00 am".
+export function formatDateTime(isoText) {
+  return dateTimeFormat.format(new Date(isoText))
+}
+
+// 1200 becomes "+1,200" and -50 becomes "-50".
+// WHY the plus sign: in a list of changes, it says at once that points were added.
+export function formatSignedPoints(value) {
+  return signedFormat.format(value)
 }

@@ -106,6 +106,16 @@ export function getCustomer(id, signal) {
   return request(`/api/customers/${encodeURIComponent(id)}`, { signal })
 }
 
+// Returns one page of the points history, newest first:
+// { content, page, size, totalElements, totalPages }. The backend counts pages from 0.
+// WHY pages: a loyal customer can have thousands of entries, and nobody reads them all at once.
+export function getTransactions(id, page, signal) {
+  return request(
+    `/api/customers/${encodeURIComponent(id)}/points/transactions?page=${page}&size=10`,
+    { signal },
+  )
+}
+
 // Sends data as JSON, like httpx.post(url, json=data) in Python.
 // WHY the header: without it, the backend does not know that the text is JSON, and refuses it.
 // WHY no signal: a POST must not be cancelled, see useApiForm.js.

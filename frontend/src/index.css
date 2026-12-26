@@ -167,6 +167,7 @@ a {
 .form input:focus-visible,
 a:focus-visible,
 .page-heading:focus-visible,
+.history h3:focus-visible,
 .table-area:focus-visible {
   outline: 3px solid var(--color-brand);
   outline-offset: 3px;
@@ -388,6 +389,59 @@ a:focus-visible,
 .form-message-success {
   color: var(--color-good-text);
   background: var(--color-good-back);
+}
+
+.history h3 {
+  margin: 0 0 var(--space-medium);
+  font-size: 1.1rem;
+}
+
+.history .message-error {
+  margin-top: var(--space-medium);
+}
+
+/*
+  While another page loads, the old rows turn paler, but only after 0.3 seconds.
+  WHY the delay: most answers are faster than that, and the table would only flicker.
+*/
+.table-area[aria-busy='true'] .table {
+  opacity: 0.6;
+  transition: opacity 0s 0.3s;
+}
+
+.table .description {
+  /* A very long word breaks into several lines, but the column never gets narrower than this. */
+  min-width: 10rem;
+  overflow-wrap: anywhere;
+}
+
+/* The page number between the two buttons. On a very narrow screen, they wrap. */
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-small);
+  margin-top: var(--space-medium);
+}
+
+.pager p {
+  margin: 0;
+  text-align: center;
+}
+
+/* The total goes on its own line, so the text stays narrow enough for a phone. */
+.pager .total {
+  display: block;
+  color: var(--color-neutral-text);
+  font-size: 0.9rem;
+}
+
+/* Nothing happens on a click here, so the button looks flat and pale. */
+.pager .button[aria-disabled='true'] {
+  background: var(--color-neutral-back);
+  color: var(--color-neutral-text);
+  cursor: default;
 }
 
 .facts + .message {

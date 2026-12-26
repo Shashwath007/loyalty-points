@@ -1,9 +1,10 @@
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 import { getCustomer } from '../api.js'
 import { formatDate, formatNumber } from '../format.js'
 import { useApiData } from '../useApiData.js'
 import PointsForm from './PointsForm.jsx'
 import TierBadge from './TierBadge.jsx'
+import TransactionHistory from './TransactionHistory.jsx'
 
 // Trying again only helps if the problem can go away by itself: there was no answer (status null),
 // or the server had a problem (500 or higher). A 400 or 404 means that the address is wrong, and
@@ -19,6 +20,22 @@ export default function CustomerDetail({ id, onHeading, onRetry }) {
   // useCallback keeps the same function until something in the list at the end, here the id, changes.
   const load = useCallback((signal) => getCustomer(id, signal), [id])
   const result = useApiData(load)
+
+  // Which page of the points history we want. The backend counts from 0.
+  // WHY it lives here and not in the history: the form must be able to change it too. This is
+  // "lifting state up" again, see App.jsx.
+  // WHY it is in state and not in the address: it is a small detail of this page. Nobody shares a
+  // link to "page 3 of the history", and the Back button should leave the customer, not turn pages.
+  // For another customer, App makes a new CustomerDetail, so the history starts at the first page.
+  const [historyRequest, setHistoryRequest] = useState({ page: 0 })
+
+  // The form calls this after points were earned or redeemed, and after a 409.
+  function handleChanged() {
+    result.reload()
+    // The newest entry is at the top of the first page, so we go there. This is a new object, so the
+    // history loads again even if it already shows the first page.
+    setHistoryRequest({ page: 0 })
+  }
 
   // We only know the name after loading. Until then, and for an error, the heading is "Customer".
   const heading = result.state === 'loaded' ? result.data.name : 'Customer'
@@ -67,7 +84,12 @@ export default function CustomerDetail({ id, onHeading, onRetry }) {
               the page.
             </p>
           )}
-          <PointsForm customer={result.data} onChanged={result.reload} />
+          <PointsForm customer={result.data} onChanged={handleChanged} />
+          <TransactionHistory
+            customerId={result.data.id}
+            request={historyRequest}
+            onRequest={setHistoryRequest}
+          />
         </>
       )}
     </>

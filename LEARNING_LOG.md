@@ -489,3 +489,28 @@ I temporarily replaced `findByIdForUpdate` with the normal `findById` and ran th
 - After points were redeemed somewhere else, a refused request corrected the balance on the page.
 - At 375 pixels wide, neither page scrolled sideways, even with error messages.
 - With the backend stopped, the form explained the problem and kept the typed values.
+
+## Step 20: Transaction history
+
+**What was built**
+
+- A table on the customer page with every change of the points: date, type, description and points with a sign.
+- "Previous" and "Next" buttons that show 10 entries at a time, with the page number and the total.
+- `useApiData` can now keep the old data on the page while different data loads.
+
+**Why**
+
+- A loyal customer can have thousands of entries, so the page only asks for 10 at a time.
+- The page number on the screen comes from the answer of the backend, not from the click. So it always belongs to the rows above it, even after quick clicks.
+- The wanted page is kept in `CustomerDetail`, the parent of the form and the history. After points change, the form can send the history back to the first page, where the new entry is.
+- If only the history cannot be loaded, only the history shows an error. The balance and the form still work.
+- The inactive buttons use `aria-disabled` and not `disabled`, because a disabled button loses the keyboard focus.
+
+**How it was checked**
+
+- `npm run lint` gave no warnings and `npm run build` succeeded.
+- In Microsoft Edge: a customer without entries, 23 entries on three pages, and HTML in a description, which appeared as plain text.
+- After earning points on page 3, the history showed page 1 with the new entry. After a 409, it showed an entry from another device.
+- Five quick clicks on "Next" with slow answers stopped at the last page, and the rows matched the page number.
+- With a failing history request, the balance and the form stayed, and "Try again" loaded the history.
+- At 375 pixels wide, only the table area scrolled sideways.
