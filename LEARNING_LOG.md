@@ -304,3 +304,27 @@ I temporarily replaced `findByIdForUpdate` with the normal `findById` and ran th
 - `page` can now be 1000000 at most. The database skips `page` x `size` entries, and Spring cannot skip more than 2,147,483,647. One new test covers the limit.
 - `findByCustomerId` now has its own `@Query`, which filters on the `customer_id` column directly.
 - `.\mvnw.cmd clean verify` ran 78 tests with no failures. Real calls gave a 400 for the huge page, and the SQL log showed no join.
+
+## Step 13: Swagger and OpenAPI docs
+
+**What was built**
+
+- A Swagger page at `/swagger-ui.html` and the OpenAPI JSON at `/v3/api-docs`, made by the springdoc library.
+- A heading for each controller, a summary for each endpoint, and example values for "Try it out".
+- `OpenApiConfig`: the title of the API, and our error format as the "default" response of every endpoint.
+- Three new tests that compare the documentation with the endpoints we really have.
+
+**Why**
+
+- The page is created from the code, like `/docs` in FastAPI, so it cannot be forgotten when the code changes.
+- All errors have the same shape, so they are described in one place and not on every method.
+- `POST /api/customers` needed `@ApiResponse`. springdoc does not run our code, so it cannot see the 201 inside the method.
+
+**What went wrong**
+
+- The description of `ApiError` first lacked `"type": "object"`. The code used the converter for OpenAPI 3.0, but springdoc writes 3.1. All tests had passed, and reading the JSON showed it. A test now checks it too.
+
+**How it was checked**
+
+- `.\mvnw.cmd clean verify` ran 81 tests with no failures and ended in BUILD SUCCESS.
+- Real calls with `curl.exe`: the Swagger page opened, the JSON listed all 8 endpoints with the right status, and an invalid customer still gave our normal 400.

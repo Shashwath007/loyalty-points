@@ -49,12 +49,14 @@
     -->
     <properties>
         <java.version>21</java.version>
+        <!-- 2.x is for Spring Boot 3. Do not use 3.x, because that is for Spring Boot 4. -->
+        <springdoc.version>2.10.3</springdoc.version>
     </properties>
 
     <!--
       WHY dependencies: the libraries we use, like the lines in requirements.txt.
-      There are no version numbers here on purpose. The parent picks them, so every Spring
-      library stays on a matching version.
+      Almost none of them has a version number, on purpose. The parent picks the versions, so
+      every Spring library stays on a matching one.
       A "starter" is a bundle: one entry pulls in a whole set of related libraries.
     -->
     <dependencies>
@@ -83,6 +85,17 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-jpa</artifactId>
+        </dependency>
+
+        <!--
+          WHY: creates the API documentation and the Swagger page, which FastAPI has built in.
+          WHY this one needs a version number: springdoc is not a Spring project, so the Spring
+          Boot parent does not manage it. The number itself is in the properties above.
+        -->
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+            <version>${springdoc.version}</version>
         </dependency>
 
         <!--

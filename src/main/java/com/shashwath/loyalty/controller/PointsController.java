@@ -6,6 +6,8 @@ import com.shashwath.loyalty.dto.PointsChangeResponse;
 import com.shashwath.loyalty.dto.PointsRequest;
 import com.shashwath.loyalty.dto.TransactionResponse;
 import com.shashwath.loyalty.service.PointsService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -25,6 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
  * <p>The path placeholder is in {@code @RequestMapping}, so every method here gets a customerId.
  * WHY this path: points always belong to one customer, and the address shows that.
  */
+@Tag(name = "Points", description = "Earn and redeem points, and see the balance and history")
 @RestController
 @RequestMapping("/api/customers/{customerId}/points")
 public class PointsController {
@@ -35,6 +38,7 @@ public class PointsController {
         this.pointsService = pointsService;
     }
 
+    @Operation(summary = "Get the current points balance")
     @GetMapping("/balance")
     public BalanceResponse getBalance(@PathVariable Long customerId) {
         return pointsService.getBalance(customerId);
@@ -50,6 +54,7 @@ public class PointsController {
     // WHY there is a maximum page: to reach a page, the database skips page x size entries, and
     // Spring cannot skip more than 2,147,483,647. A larger number would fail with a 500, although
     // the mistake is in the request. With these two limits, we never skip more than 100 million.
+    @Operation(summary = "List the points history, newest first, one page at a time")
     @GetMapping("/transactions")
     public PageResponse<TransactionResponse> getTransactions(
             @PathVariable Long customerId,
@@ -62,6 +67,8 @@ public class PointsController {
     // WHY 201: every call creates a new ledger entry.
     // WHY no ResponseEntity and Location header, as for a new customer: a single ledger entry has
     // no address of its own that we could point to.
+    // springdoc also reads @ResponseStatus, so the documentation says 201 without any help.
+    @Operation(summary = "Add points to a customer")
     @PostMapping("/earn")
     @ResponseStatus(HttpStatus.CREATED)
     public PointsChangeResponse earn(
@@ -70,6 +77,7 @@ public class PointsController {
     }
 
     // WHY 201 here too: redeeming takes points away, but it also creates a new ledger entry.
+    @Operation(summary = "Spend points of a customer")
     @PostMapping("/redeem")
     @ResponseStatus(HttpStatus.CREATED)
     public PointsChangeResponse redeem(

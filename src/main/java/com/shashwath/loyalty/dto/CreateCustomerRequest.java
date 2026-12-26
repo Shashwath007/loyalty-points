@@ -1,5 +1,6 @@
 package com.shashwath.loyalty.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -22,9 +23,15 @@ import java.util.Locale;
  *
  * <p>The rules do nothing by themselves. They run because the controller asks for it with
  * {@code @Valid}.
+ *
+ * <p>{@code @Schema} is only for the documentation, like {@code Field(examples=[...])} in Pydantic. WHY
+ * we give examples: "Try it out" on the Swagger page then starts with values that work.
  */
 public record CreateCustomerRequest(
+        @Schema(example = "Asha Rao")
         @NotBlank @Size(max = 100) String name,
+
+        @Schema(example = "asha@example.com")
         @NotBlank @Email @Size(max = 255) String email) {
 
     // A compact constructor: it has no parameter list, and it runs just before the values are

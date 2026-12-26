@@ -1,5 +1,6 @@
 package com.shashwath.loyalty.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -25,7 +26,11 @@ import jakarta.validation.constraints.Size;
  * null, so we can say that the value is missing.
  */
 public record PointsRequest(
+        // The examples are for the Swagger page, as in CreateCustomerRequest.
+        @Schema(example = "120")
         @NotNull @Positive @Max(1_000_000) Long points,
+
+        @Schema(example = "Order 1001")
         @NotBlank @Size(max = 255) String description) {
 
     // Strip the spaces, but leave null alone so that @NotBlank can report it.
